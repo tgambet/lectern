@@ -1,4 +1,5 @@
 /** Loads what the reading column shows for a path. No DOM: testable with MemoryFS. */
+import type { Root } from "hast";
 import { isFsError } from "../fs/errors.ts";
 import type { VirtualFS } from "../fs/virtual-fs.ts";
 import { hasScripts } from "../html/rewrite.ts";
@@ -12,6 +13,8 @@ export const MAX_DISPLAY_BYTES = 2 * 1024 * 1024;
 
 export type DocumentView =
   | { kind: "markdown"; path: string; rendered: RenderedMarkdown }
+  /** A plain-text file, shown as is in the reading column. */
+  | { kind: "text"; path: string; rendered: RenderedMarkdown }
   | { kind: "html"; path: string; hasScripts: boolean }
   | { kind: "other"; path: string }
   | { kind: "missing"; path: string }
@@ -55,6 +58,7 @@ export async function loadDocument(source: DocumentSource, path: string): Promis
     }
     if (size > MAX_DISPLAY_BYTES) return { kind: "too-large", path, size };
     const text = await source.fs.readText(path);
+    if (kind === "text") return { kind: "text", path, rendered: renderPlainText(text) };
     const ctx: LinkContext = {
       docPath: path,
       folderName: source.fs.name,
@@ -72,6 +76,30 @@ export async function loadDocument(source: DocumentSource, path: string): Promis
     if (isFsError(error, "not-found")) return { kind: "missing", path };
     return { kind: "error", path, message: error instanceof Error ? error.message : String(error) };
   }
+}
+
+/** What the reading column renders for Markdown and plain text, null otherwise. */
+export function renderedOf(view: DocumentView | null): RenderedMarkdown | null {
+  return view?.kind === "markdown" || view?.kind === "text" ? view.rendered : null;
+}
+
+/**
+ * Plain text keeps its line breaks and spacing; nothing in it is interpreted.
+ * A `div`, not a `pre`: notes can be anchored in it.
+ */
+export function renderPlainText(text: string): RenderedMarkdown {
+  const tree: Root = {
+    type: "root",
+    children: [
+      {
+        type: "element",
+        tagName: "div",
+        properties: { className: ["lc-plain"] },
+        children: [{ type: "text", value: text.replace(/\r\n?/g, "\n").replace(/^\uFEFF/, "") }],
+      },
+    ],
+  };
+  return { tree, toc: [], title: null, frontmatter: null };
 }
 
 export function formatSize(bytes: number): string {

@@ -1,0 +1,12 @@
+Lectern demo changelog
+======================
+
+A plain-text file reads as written: line breaks, spacing and
+columns stay where the author put them. Nothing in it is markup,
+so *these stars* and <b>these tags</b> show as typed.
+
+Version   Date         Notes
+-------   ----------   -----------------------------------------
+1.1.0     2026-11-28   Plain-text (.txt) documents: listed in the
+                       tree, searchable, shown in the reader.
+1.0.0     2026-11-01   First release.

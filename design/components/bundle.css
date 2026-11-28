@@ -151,6 +151,8 @@
 .lc-prose h4, .lc-prose h5, .lc-prose h6 { font: 600 17px/28px var(--font-serif); margin: var(--space-5) 0 var(--space-2); }
 .lc-prose img { max-width: 100%; height: auto; }
 .lc-prose pre { margin: 0; }
+/* A plain-text document: kept as written, wrapped to the column */
+.lc-prose .lc-plain { margin: 0 0 var(--space-4); font: 400 15px/24px var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
 .lc-prose .lc-code { margin: 0 0 var(--space-4); }
 /* GitHub alerts in a document: a full-width notice whose body keeps the reading type */
 .lc-prose .lc-notice { max-width: none; margin: 0 0 var(--space-4); font: inherit; }

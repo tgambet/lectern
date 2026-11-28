@@ -2,7 +2,7 @@
 
 **Your docs, read where they live.**
 
-Lectern is an installable web app that opens a folder on your computer and shows its documentation (Markdown and HTML) as a calm, searchable site. No build step, no server, no account. It is a reading tool, not an editor or an IDE.
+Lectern is an installable web app that opens a folder on your computer and shows its documentation (Markdown, HTML and plain text) as a calm, searchable site. No build step, no server, no account. It is a reading tool, not an editor or an IDE.
 
 ![The reader: file tree, document and table of contents](docs/screenshots/reader-light.png)
 

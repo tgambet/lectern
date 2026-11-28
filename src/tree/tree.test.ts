@@ -147,9 +147,10 @@ describe("tree views", () => {
 });
 
 describe("documents", () => {
-  it("recognizes Markdown and HTML", () => {
+  it("recognizes Markdown, HTML and plain text", () => {
     expect(documentKind("a/B.MD")).toBe("markdown");
     expect(documentKind("a/index.htm")).toBe("html");
+    expect(documentKind("a/NOTES.TXT")).toBe("text");
     expect(documentKind("a/main.ts")).toBeNull();
   });
 
