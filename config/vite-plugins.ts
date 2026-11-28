@@ -112,6 +112,7 @@ export function brandAssets(): Plugin {
  * Workers have no `document`. Some packages pick a DOM implementation under
  * the `browser` condition (decode-named-character-reference, used by
  * micromark); in worker bundles, prefer their `worker` export instead.
+ * Also used by the dev dep optimizer, whose bundles workers share with the page.
  */
 export function workerConditions(): Plugin {
   return {
