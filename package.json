@@ -1,6 +1,6 @@
 {
   "name": "lectern",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Your docs, read where they live. An offline-first reader for the documentation in a local folder.",
   "license": "MIT",
