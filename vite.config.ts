@@ -38,6 +38,14 @@ export default defineConfig({
     format: "es",
     plugins: () => [workerConditions()],
   },
+  // Under `vp dev`, workers import the same pre-bundled deps as the page, and
+  // `worker.plugins` never sees them: without this, `remark-parse` ships the
+  // DOM entity decoder and the search worker throws "document is not defined".
+  // The dep optimizer only runs in dev, so the build keeps the DOM decoder in
+  // the main bundle.
+  optimizeDeps: {
+    rolldownOptions: { plugins: [workerConditions()] },
+  },
   test: {
     include: ["src/**/*.test.{ts,tsx}", "tests/unit/**/*.test.ts"],
   },
