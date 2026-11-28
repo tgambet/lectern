@@ -15,6 +15,7 @@ Rendered Markdown also brings task lists (`contains-task-list`, disabled checkbo
 - **GitHub alerts** (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`, marker alone on its line) become Notices spanning the column: Note, Tip and Important are `info`, Warning is `warn`, Caution is `danger`. The head keeps the interface type; the body keeps the reading type.
 - **A reader's notes** wrap the quoted text in `mark.lc-note` (`accent-soft`, an `accent` underline so color is never the only cue), followed by an `lc-note-ref`: a numbered button that opens the note, with the note in its accessible name.
 - **Remote images** are never loaded (nothing leaves this device): they become `lc-remote-img`, their alt text in a dashed hairline box.
+- **Plain-text files** (`.txt`) sit in one `lc-plain` block: monospace, line breaks and spacing kept, long lines wrapped to the column rather than scrolled. Nothing in them is interpreted as markup.
 
 ## Classes for authors
 

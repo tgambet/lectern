@@ -9,7 +9,7 @@ describe("demo folder", () => {
     const fs = await loadDemo();
     expect(fs.name).toBe(DEMO_NAME);
     const index = await buildFileIndex(fs, { ignore: createIgnoreRule() });
-    expect(countDocuments(index)).toBe(6);
+    expect(countDocuments(index)).toBe(7);
     expect(index.files.has("assets/how-it-works.svg")).toBe(true);
     expect(await fs.readText("README.md")).toContain("# Welcome to Lectern");
   });

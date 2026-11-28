@@ -2,8 +2,11 @@ import { useEffect, useRef } from "preact/hooks";
 import { areScriptsOn, setScripts } from "../../app/scripts.ts";
 import { basename } from "../../fs/path.ts";
 import { SCRIPTS_PARAM, SCRIPTS_VALUE } from "../../sw/policy.ts";
-import { documentKind } from "../../tree/documents.ts";
+import { documentKind, type DocumentKind } from "../../tree/documents.ts";
 import { Notice } from "./Notice.tsx";
+
+/** Links to these open in the reader; HTML pages load in the frame itself. */
+const readerKinds = new Set<DocumentKind | null>(["markdown", "text"]);
 
 interface Props {
   folderId: string;
@@ -70,7 +73,7 @@ export function HtmlFrame({ folderId, path, hasScripts, onNavigate }: Props) {
         event.preventDefault();
         if (/^https?:$/.test(target.protocol))
           window.open(target.href, "_blank", "noopener,noreferrer");
-      } else if (inFolder !== null && documentKind(inFolder) === "markdown") {
+      } else if (inFolder !== null && readerKinds.has(documentKind(inFolder))) {
         event.preventDefault();
         onNavigate(inFolder, "push");
       }

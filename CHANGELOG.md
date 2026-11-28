@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Plain-text documents: `.txt` files are listed in the tree, searchable and shown as written in the reader (monospace, no markup interpreted); notes and bookmarks work on them, and `README.txt` can be a folder's landing page.
+
 ## 1.0.0 (2026-11-12)
 
 First public release.

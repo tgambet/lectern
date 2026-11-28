@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { MemoryFS } from "../fs/memory-fs.ts";
 import { buildFileIndex } from "../tree/file-index.ts";
 import { createIgnoreRule } from "../tree/ignore.ts";
-import { MAX_DISPLAY_BYTES, formatSize, loadDocument } from "./document.ts";
+import { MAX_DISPLAY_BYTES, formatSize, loadDocument, renderedOf } from "./document.ts";
 
 async function source(files: Record<string, string>) {
   const fs = new MemoryFS("repo", files);
@@ -19,12 +19,31 @@ describe("loadDocument", () => {
     if (view.kind === "markdown") expect(view.rendered.title).toBe("A");
   });
 
+  it("shows plain text as written, never as markup", async () => {
+    const view = await loadDocument(
+      await source({ "notes.txt": "\uFEFF# not a heading\r\n  <b>kept</b>\r\n" }),
+      "notes.txt",
+    );
+    expect(view).toMatchObject({ kind: "text", path: "notes.txt" });
+    const rendered = renderedOf(view);
+    expect(rendered).toMatchObject({ title: null, toc: [] });
+    expect(rendered?.tree.children).toEqual([
+      {
+        type: "element",
+        tagName: "div",
+        properties: { className: ["lc-plain"] },
+        children: [{ type: "text", value: "# not a heading\n  <b>kept</b>\n" }],
+      },
+    ]);
+  });
+
   it("classifies other paths", async () => {
     const src = await source({
       "a.html": "<p>static</p>",
       "s.html": "<script>1</script>",
       "b.py": "",
       "big.md": "x".repeat(MAX_DISPLAY_BYTES + 1),
+      "big.txt": "x".repeat(MAX_DISPLAY_BYTES + 1),
     });
     expect(await loadDocument(src, "a.html")).toEqual({
       kind: "html",
@@ -35,6 +54,7 @@ describe("loadDocument", () => {
     expect((await loadDocument(src, "b.py")).kind).toBe("other");
     expect((await loadDocument(src, "nope.md")).kind).toBe("missing");
     expect(await loadDocument(src, "big.md")).toMatchObject({ kind: "too-large" });
+    expect(await loadDocument(src, "big.txt")).toMatchObject({ kind: "too-large" });
   });
 
   it("formats sizes for people", () => {

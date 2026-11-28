@@ -1,6 +1,12 @@
 import type { Root } from "hast";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { formatSize, loadDocument, whenControlled, type DocumentView } from "../../app/document.ts";
+import {
+  formatSize,
+  loadDocument,
+  renderedOf,
+  whenControlled,
+  type DocumentView,
+} from "../../app/document.ts";
 import { hash, navigate, route } from "../../app/router.ts";
 import { readUrl } from "../../app/routes.ts";
 import { openAnotherFolder } from "../../app/session.ts";
@@ -234,7 +240,7 @@ function DocumentBody(props: {
     case "no-landing":
       return docCount === 0 ? (
         <Notice kind="info" label="No documents" actions={<OpenAnotherFolder />}>
-          <code>{record.name}</code> has no Markdown or HTML documents.
+          <code>{record.name}</code> has no Markdown, HTML or text documents.
         </Notice>
       ) : (
         <Notice kind="info" label="Start here">
@@ -243,6 +249,7 @@ function DocumentBody(props: {
         </Notice>
       );
     case "markdown":
+    case "text":
       return <Article tree={annotated ?? view.rendered.tree} />;
     case "missing":
       return (
@@ -271,7 +278,7 @@ function DocumentBody(props: {
     case "other":
       return (
         <Notice kind="info" label="Not a document">
-          Lectern shows Markdown and HTML documents.{" "}
+          Lectern shows Markdown, HTML and text documents.{" "}
           <a href={fileUrl(record.id, view.path)} target="_blank">
             Open {basename(view.path)} as a file
           </a>
@@ -381,8 +388,7 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
   }, [view, record.id]);
 
   const documentName = view
-    ? ((view.kind === "markdown" ? view.rendered.title : null) ??
-      (basename(view.path) || record.name))
+    ? (renderedOf(view)?.title ?? (basename(view.path) || record.name))
     : undefined;
   const framed = view?.kind === "html";
   const tree = useMemo(
@@ -404,10 +410,10 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
     () => marks.notes.filter((n) => n.path === view?.path),
     [marks.notes, view?.path],
   );
-  const annotated = useMemo(
-    () => (view?.kind === "markdown" ? annotateTree(view.rendered.tree, documentNotes) : null),
-    [view, documentNotes],
-  );
+  const annotated = useMemo(() => {
+    const rendered = renderedOf(view);
+    return rendered ? annotateTree(rendered.tree, documentNotes) : null;
+  }, [view, documentNotes]);
   const notesById = useMemo(() => new Map(marks.notes.map((n) => [n.id, n])), [marks.notes]);
   const missing = useMemo(() => new Set(annotated?.missing ?? []), [annotated]);
   const noteContext = useMemo(
@@ -421,13 +427,13 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
     [notesById],
   );
 
-  const isDocument = view?.kind === "markdown" || view?.kind === "html";
+  const isDocument = view?.kind === "markdown" || view?.kind === "text" || view?.kind === "html";
   const bookmarked = isDocument && marks.bookmarks.some((b) => b.path === view.path);
   const toggleBookmark = () => {
     if (!isDocument) return;
     if (bookmarked) void marks.removeBookmark(view.path);
     else {
-      const title = view.kind === "markdown" ? view.rendered.title : null;
+      const title = renderedOf(view)?.title;
       void marks.addBookmark(view.path, title ?? basename(view.path));
     }
   };
@@ -476,7 +482,7 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
         {search && <SearchBox client={search} hrefFor={(p) => readUrl(record.name, p)} />}
         <span class="app-spacer" />
         {isDocument && <BookmarkButton active={bookmarked} onToggle={toggleBookmark} />}
-        {view?.kind === "markdown" && <AddNoteButton onAdd={startNote} />}
+        {renderedOf(view) && <AddNoteButton onAdd={startNote} />}
         <MarksButton onOpen={() => setPanelOpen(true)} />
         <FolderMenu record={record} />
         <InstallButton />

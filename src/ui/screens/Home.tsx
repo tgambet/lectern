@@ -17,7 +17,7 @@ export function Home({ onOpen, onDemo }: { onOpen: () => void; onDemo: () => voi
       <main class="app-screen__center">
         <ResumeCard
           title="Read the docs in a folder"
-          lede="Open a folder on this device. Lectern shows its Markdown and HTML documents as a site you can browse and search."
+          lede="Open a folder on this device. Lectern shows its Markdown, HTML and text documents as a site you can browse and search."
           note="Read-only. Nothing leaves this device."
         >
           {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- the only action on this screen (ResumeCard guidelines) */}

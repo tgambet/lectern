@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { extractHtml, extractMarkdown } from "./extract.ts";
+import { extractHtml, extractMarkdown, extractText } from "./extract.ts";
 import { snippet } from "./snippet.ts";
 
 describe("extractMarkdown", () => {
@@ -36,6 +36,16 @@ describe("extractHtml", () => {
     expect(out.title).toBe("API");
     expect(out.headings).toBe("Reference");
     expect(out.body).toBe("Reference Call open().");
+  });
+});
+
+describe("extractText", () => {
+  it("titles plain text by its file name and keeps every word", () => {
+    expect(extractText("text", "# Not\n\n  a   <b>heading</b>\n", "docs/notes.txt")).toEqual({
+      title: "notes.txt",
+      headings: "",
+      body: "# Not a <b>heading</b>",
+    });
   });
 });
 

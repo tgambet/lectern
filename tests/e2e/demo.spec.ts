@@ -50,3 +50,25 @@ test("the demo folder can be read, searched and browsed without picking a folder
   await expect(themed.locator(".lc-notice").first()).toHaveCSS("border-top-style", "solid");
   expect(foreign).toEqual([]);
 });
+
+test("a plain-text file reads as written and is searchable", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try the demo folder" }).click();
+  await page.locator("article").getByRole("link", { name: "A plain-text file" }).click();
+  await expect(page).toHaveURL("/read/Lectern%20demo/reference/changelog.txt");
+  await expect(page).toHaveTitle("changelog.txt · Lectern");
+  const plain = page.locator("article .lc-plain");
+  await expect(plain).toContainText("<b>these tags</b> show as typed");
+  await expect(page.locator("article b")).toHaveCount(0);
+  await expect(plain).toHaveCSS("white-space", "pre-wrap");
+  await expect(page.getByRole("treeitem", { name: "changelog.txt" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.getByRole("button", { name: /note/i }).first()).toBeVisible();
+
+  await page.getByRole("combobox", { name: "Search the documentation" }).fill("columns");
+  await expect(page.getByRole("listbox").getByRole("option").first()).toContainText(
+    "reference/changelog.txt",
+  );
+});
