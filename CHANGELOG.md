@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 (unreleased)
+
+- All files, per folder: switch a folder from documents only (still the default) to all files in the tree's options. Source files then appear in the tree and in search, open as highlighted code with line numbers (about a hundred file types; binary and unknown files open as files), and links from documents to them stay in the reader. The choice is kept with the folder. See ADR 0016.
+- Dependencies updated (pnpm 12.25.1, Vite+ 1.8.0, Shiki 4.6, Preact 11.2, Playwright 1.65); `pnpm audit` is clean, with overrides for vulnerable build-time transitive dependencies (`glob`, `minimatch`, `cross-spawn`, `ws`, `terser`).
+
 ## 1.1.0 (2026-11-28)
 
 - Plain-text documents: `.txt` files are listed in the tree, searchable and shown as written in the reader (monospace, no markup interpreted); notes and bookmarks work on them, and `README.txt` can be a folder's landing page.

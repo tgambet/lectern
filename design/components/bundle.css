@@ -93,6 +93,10 @@
 .lc-code pre:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .lc-code pre code, .lc-prose pre code { padding: 0; background: none; border-radius: 0; font: inherit; }
 .lc-code .lc-btn { padding: 3px var(--space-2); font-size: 12px; line-height: 16px; }
+/* A whole source file: line numbers in a muted gutter, not read aloud, not copied. */
+.lc-code--source pre { padding-left: var(--space-2); tab-size: 4; }
+.lc-code--source code { counter-reset: line; }
+.lc-code--source .line::before { counter-increment: line; content: counter(line) / ""; display: inline-block; min-width: 4ch; margin-right: var(--space-3); padding-right: var(--space-2); border-right: 1px solid var(--rule); text-align: right; color: var(--ink-muted); user-select: none; }
 .tk-kw { color: var(--syn-keyword); }
 .tk-str { color: var(--syn-string); }
 .tk-num { color: var(--syn-number); }

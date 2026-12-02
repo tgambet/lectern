@@ -4,7 +4,8 @@ import { isFsError } from "../fs/errors.ts";
 import type { VirtualFS } from "../fs/virtual-fs.ts";
 import { hasScripts } from "../html/rewrite.ts";
 import type { LinkContext, RenderedMarkdown } from "../markdown/pipeline.ts";
-import { documentKind } from "../tree/documents.ts";
+import { documentKind, type FolderScope } from "../tree/documents.ts";
+import { sourceLanguage } from "../tree/sources.ts";
 import { lookup, type FileIndex } from "../tree/file-index.ts";
 import { readUrl } from "./routes.ts";
 
@@ -16,6 +17,8 @@ export type DocumentView =
   /** A plain-text file, shown as is in the reading column. */
   | { kind: "text"; path: string; rendered: RenderedMarkdown }
   | { kind: "html"; path: string; hasScripts: boolean }
+  /** A source file, when the folder shows all files: one highlighted, numbered block. */
+  | { kind: "code"; path: string; language: string; tree: Root }
   | { kind: "other"; path: string }
   | { kind: "missing"; path: string }
   /** A folder without README or index (`path` is the folder, `""` for the root). */
@@ -27,6 +30,8 @@ export interface DocumentSource {
   fs: VirtualFS;
   index: FileIndex;
   folderId: string;
+  /** Documents only (the default), or all files with sources read as code. */
+  scope?: FolderScope;
 }
 
 let controlled: Promise<void> | null = null;
@@ -47,7 +52,7 @@ export function whenControlled(): Promise<void> {
 
 export async function loadDocument(source: DocumentSource, path: string): Promise<DocumentView> {
   if (lookup(source.index, path) !== "file") return { kind: "missing", path };
-  const kind = documentKind(path);
+  const kind = documentKind(path, source.scope);
   if (kind === null) return { kind: "other", path };
   try {
     const { size } = await source.fs.stat(path);
@@ -59,11 +64,17 @@ export async function loadDocument(source: DocumentSource, path: string): Promis
     if (size > MAX_DISPLAY_BYTES) return { kind: "too-large", path, size };
     const text = await source.fs.readText(path);
     if (kind === "text") return { kind: "text", path, rendered: renderPlainText(text) };
+    if (kind === "code") {
+      const language = sourceLanguage(path) ?? "text";
+      const { renderSource } = await import("../highlight/highlight.ts");
+      return { kind: "code", path, language, tree: await renderSource(text, language) };
+    }
     const ctx: LinkContext = {
       docPath: path,
       folderName: source.fs.name,
       rootId: source.folderId,
       lookup: (p) => lookup(source.index, p),
+      scope: source.scope,
       readUrl,
     };
     // The pipeline and the highlighter are lazy chunks: the shell stays small.

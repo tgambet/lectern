@@ -86,15 +86,15 @@ export class Indexer {
   }
 
   /**
-   * Brings the index in line with `paths` (the folder's documents, from the
-   * file index). Search keeps answering while this runs.
+   * Brings the index in line with `paths` (the folder's documents, and its
+   * source files when it shows all files). Search keeps answering while this runs.
    */
   async sync(
     paths: string[],
     onProgress?: (progress: SyncProgress) => void,
     signal?: AbortSignal,
   ): Promise<void> {
-    const wanted = new Set(paths.filter((p) => documentKind(p)));
+    const wanted = new Set(paths.filter((p) => documentKind(p, "all")));
     const removed = Object.keys(this.#docs).filter((p) => !wanted.has(p));
     for (const path of removed) {
       if (this.#search.has(path)) this.#search.discard(path);
@@ -120,7 +120,7 @@ export class Indexer {
         const known = this.#docs[path];
         if (!known || known.size !== stat.size || known.lastModified !== stat.lastModified) {
           const source = stat.size <= MAX_INDEXED_BYTES ? await this.#fs.readText(path) : "";
-          const text = extractText(documentKind(path)!, source, path);
+          const text = extractText(documentKind(path, "all")!, source, path);
           const doc = { id: path, path, ...text };
           if (this.#search.has(path)) this.#search.replace(doc);
           else this.#search.add(doc);

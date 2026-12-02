@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { MemoryFS } from "../fs/memory-fs.ts";
-import { countDocuments, documentKind, landingFor } from "./documents.ts";
+import { countDocuments, documentKind, landingFor, parseFolderScope } from "./documents.ts";
 import { buildFileIndex, lookup } from "./file-index.ts";
 import { createIgnoreRule } from "./ignore.ts";
 import {
@@ -73,6 +73,25 @@ describe("document tree", () => {
       "  guide 10.md",
       "  Readme.MD",
       "generated",
+      "README.md",
+    ]);
+  });
+
+  it("lists every file when the folder shows all files", async () => {
+    const index = await buildFileIndex(fs, { ignore: createIgnoreRule() });
+    const tree = buildDocumentTree(index, "repo", "all");
+    const rows = visibleRows(tree, new Set(["docs", "src"]));
+    expect(rows.map((r) => `${"  ".repeat(r.depth)}${r.node.name}`)).toEqual([
+      "docs",
+      "  api",
+      "  img",
+      "  guide 2.md",
+      "  guide 10.md",
+      "  Readme.MD",
+      "generated",
+      "src",
+      "  main.ts",
+      "notes.log",
       "README.md",
     ]);
   });
@@ -152,6 +171,17 @@ describe("documents", () => {
     expect(documentKind("a/index.htm")).toBe("html");
     expect(documentKind("a/NOTES.TXT")).toBe("text");
     expect(documentKind("a/main.ts")).toBeNull();
+  });
+
+  it("reads source files as code only when the folder shows all files", () => {
+    expect(documentKind("a/main.ts", "all")).toBe("code");
+    expect(documentKind("Makefile", "all")).toBe("code");
+    expect(documentKind("a/B.md", "all")).toBe("markdown");
+    expect(documentKind("logo.png", "all")).toBeNull();
+    expect(documentKind("a/main.ts", "documents")).toBeNull();
+    expect(parseFolderScope("all")).toBe("all");
+    expect(parseFolderScope(undefined)).toBe("documents");
+    expect(parseFolderScope("everything")).toBe("documents");
   });
 
   it("finds a folder's landing document, README first", async () => {

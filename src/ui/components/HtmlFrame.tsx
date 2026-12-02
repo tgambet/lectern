@@ -2,16 +2,17 @@ import { useEffect, useRef } from "preact/hooks";
 import { areScriptsOn, setScripts } from "../../app/scripts.ts";
 import { basename } from "../../fs/path.ts";
 import { SCRIPTS_PARAM, SCRIPTS_VALUE } from "../../sw/policy.ts";
-import { documentKind, type DocumentKind } from "../../tree/documents.ts";
+import { documentKind, type DocumentKind, type FolderScope } from "../../tree/documents.ts";
 import { Notice } from "./Notice.tsx";
 
 /** Links to these open in the reader; HTML pages load in the frame itself. */
-const readerKinds = new Set<DocumentKind | null>(["markdown", "text"]);
+const readerKinds = new Set<DocumentKind | null>(["markdown", "text", "code"]);
 
 interface Props {
   folderId: string;
   path: string;
   hasScripts: boolean;
+  scope?: FolderScope;
   /** The frame moved to another document of the folder (`push`: a link the app should route). */
   onNavigate: (path: string, how: "replace" | "push") => void;
 }
@@ -36,7 +37,7 @@ function folderPath(folderId: string, url: URL): string | null {
  * routes its links to Markdown. Scripts on: opaque origin, the app cannot
  * look inside.
  */
-export function HtmlFrame({ folderId, path, hasScripts, onNavigate }: Props) {
+export function HtmlFrame({ folderId, path, hasScripts, scope, onNavigate }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   /** What the frame shows, to avoid reloading it when the app follows its navigation. */
   const shown = useRef<string | null>(null);
@@ -73,7 +74,7 @@ export function HtmlFrame({ folderId, path, hasScripts, onNavigate }: Props) {
         event.preventDefault();
         if (/^https?:$/.test(target.protocol))
           window.open(target.href, "_blank", "noopener,noreferrer");
-      } else if (inFolder !== null && readerKinds.has(documentKind(inFolder))) {
+      } else if (inFolder !== null && readerKinds.has(documentKind(inFolder, scope))) {
         event.preventDefault();
         onNavigate(inFolder, "push");
       }

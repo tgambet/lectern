@@ -1,7 +1,7 @@
 import type { Element, Root } from "hast";
 import { visit } from "unist-util-visit";
 import { resolvePath } from "../../fs/path.ts";
-import { documentKind } from "../../tree/documents.ts";
+import { documentKind, type FolderScope } from "../../tree/documents.ts";
 
 export interface LinkContext {
   /** Path of the document being rendered, root-relative. */
@@ -10,6 +10,8 @@ export interface LinkContext {
   /** Folder id used by the virtual file server. */
   rootId: string;
   lookup(path: string): "file" | "directory" | null;
+  /** With `all`, links to source files open in the reader too. */
+  scope?: FolderScope;
   readUrl(folder: string, path: string, hash?: string): string;
 }
 
@@ -72,7 +74,7 @@ function rewriteAnchor(node: Element, ctx: LinkContext, ids: ReadonlySet<string>
     markBroken(node, href);
     return;
   }
-  if (kind === "directory" || documentKind(target)) {
+  if (kind === "directory" || documentKind(target, ctx.scope)) {
     node.properties.href = ctx.readUrl(ctx.folderName, target, hash);
     node.properties.dataLink = "internal";
   } else {

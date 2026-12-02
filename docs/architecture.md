@@ -33,12 +33,13 @@ The picked `FileSystemDirectoryHandle` is stored in IndexedDB with a random fold
 
 ## Reading
 
-1. The folder is walked into a file index (ignore rules: tooling folders, hidden entries, the root `.gitignore`). The tree shows documents only.
+1. The folder is walked into a file index (ignore rules: tooling folders, hidden entries, the root `.gitignore`). The tree shows documents only, or every file when the folder shows all files (ADR 0016).
 2. The route `/read/<folder>/<path>#anchor` picks a document; a folder resolves to its README or index.
 3. Markdown is read, rendered by the pipeline, highlighted, and rendered as Preact elements. Relative images and files load from `/~/<folderId>/…`, answered by the service worker through the stored handle.
 4. HTML documents open in a sandboxed iframe on `/~/<folderId>/<path>` (ADR 0005). Scripts are off; when a document has some, a notice offers to run them in an opaque origin, with resources inlined by the service worker.
+   With all files shown, source files render as one numbered, highlighted code block (ADR 0016).
 5. The last document and scroll position are saved per folder.
-6. A search worker indexes the folder's documents in the background (only changed files are re-read) and answers the header search box.
+6. A search worker indexes the folder's documents (and source files, when it shows all files) in the background (only changed files are re-read) and answers the header search box.
 7. Bookmarks and notes live in IndexedDB. Notes are found again by their quoted text and marked in a copy of the sanitized tree, as `<mark>` plus a numbered button (ADR 0014).
 
 ## Offline and updates

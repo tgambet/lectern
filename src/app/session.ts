@@ -16,6 +16,7 @@ import {
   updateFolder,
   type FolderRecord,
 } from "../storage/db.ts";
+import type { FolderScope } from "../tree/documents.ts";
 import { navigate } from "./router.ts";
 
 export type Session =
@@ -77,6 +78,18 @@ export async function openKnown(id: string): Promise<void> {
   navigate("/", { replace: true });
   if (permission === "granted") return open(record, fs);
   session.value = { kind: "resume", record, permission };
+}
+
+/**
+ * Show the open folder's documents only, or all its files. Kept with the
+ * folder; the demo keeps it for the visit.
+ */
+export async function setFolderScope(scope: FolderScope): Promise<void> {
+  const current = session.value;
+  if (current.kind !== "reading" || (current.record.scope ?? "documents") === scope) return;
+  session.value = { ...current, record: { ...current.record, scope } };
+  // The demo has no stored record: nothing is updated.
+  await updateFolder(current.record.id, { scope });
 }
 
 /** Back to the home screen, where known folders and the demo are listed. */

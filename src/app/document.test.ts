@@ -37,6 +37,16 @@ describe("loadDocument", () => {
     ]);
   });
 
+  it("reads source files as code only when the folder shows all files", async () => {
+    const files = { "src/main.ts": "export const a = 1;\n", "logo.png": "" };
+    expect(await loadDocument(await source(files), "src/main.ts")).toMatchObject({ kind: "other" });
+    const all = { ...(await source(files)), scope: "all" as const };
+    const view = await loadDocument(all, "src/main.ts");
+    expect(view).toMatchObject({ kind: "code", path: "src/main.ts", language: "typescript" });
+    expect(renderedOf(view)).toBeNull();
+    expect(await loadDocument(all, "logo.png")).toMatchObject({ kind: "other" });
+  });
+
   it("classifies other paths", async () => {
     const src = await source({
       "a.html": "<p>static</p>",

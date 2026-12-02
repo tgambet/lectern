@@ -148,8 +148,11 @@ export async function stubFolderPicker(
   );
 }
 
-export async function openFixture(page: Page): Promise<void> {
-  await stubFolderPicker(page);
+export async function openFixture(
+  page: Page,
+  files: Record<string, string | { base64: string }> = repoFixture,
+): Promise<void> {
+  await stubFolderPicker(page, files);
   await page.goto("/");
   await page.getByRole("button", { name: "Open a folder…" }).click();
   await page.getByRole("heading", { level: 1, name: "Repo" }).waitFor();

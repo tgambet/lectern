@@ -100,7 +100,7 @@ export function extractHtml(source: string, path: string): ExtractedText {
   };
 }
 
-/** Plain text has no structure to weigh: the file name is its title. */
+/** Plain text and source files have no structure to weigh: the file name is the title. */
 export function extractPlain(source: string, path: string): ExtractedText {
   return { title: basename(path), headings: "", body: squash(source).slice(0, MAX_BODY_CHARS) };
 }
@@ -112,6 +112,7 @@ export function extractText(kind: DocumentKind, source: string, path: string): E
     case "html":
       return extractHtml(source, path);
     case "text":
+    case "code":
       return extractPlain(source, path);
   }
 }
