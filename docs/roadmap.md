@@ -4,8 +4,8 @@ After v1.0.0. None of this is being built yet; the architecture should not make 
 
 - Mermaid, KaTeX, pre-rendered diagrams (GitHub alerts are done).
 - More document components as design-system classes (tabs, steps, cards). MDX was evaluated and set aside, see ADR 0012.
-- Other formats: AsciiDoc, reStructuredText, `.ipynb`, OpenAPI, PDF, plain source files with line numbers.
-- A tree option to show every file, not only documents (documents stay the default: the point is reading docs without the code around them).
+- Other formats: AsciiDoc, reStructuredText, `.ipynb`, OpenAPI, PDF (source files with line numbers are done, ADR 0016).
+- Previews of images and other binary files when a folder shows all files; an option to show hidden files.
 - Command palette (`Ctrl+K`), reading history (the tree filter and file-name search cover most of a file finder).
 - Multiple folders (a library), per-folder session restore.
 - Backlinks, link graph, broken-link report.

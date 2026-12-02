@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { treeView } from "../../app/preferences.ts";
 import { markMatches, type SnippetPart } from "../../search/snippet.ts";
+import type { FolderScope } from "../../tree/documents.ts";
 import {
   ancestorsOf,
   compactTree,
@@ -29,7 +30,15 @@ interface Props {
   /** Path of the open document, marked `aria-current`. */
   current: string | null;
   hrefFor: (path: string) => string;
+  /** Documents only, or every file of the folder. */
+  scope: FolderScope;
+  onScopeChange: (scope: FolderScope) => void;
 }
+
+const scopes: Array<[FolderScope, string]> = [
+  ["documents", "Documents"],
+  ["all", "All files"],
+];
 
 const views: Array<[TreeView, string]> = [
   ["tree", "Tree"],
@@ -37,12 +46,33 @@ const views: Array<[TreeView, string]> = [
   ["flat", "Flat list"],
 ];
 
-/** The tree's options: how it is shown, and expand or collapse every folder. */
-function TreeMenu(props: { canFold: boolean; onExpandAll: () => void; onCollapseAll: () => void }) {
+/** The tree's options: which files, how they are shown, and expand or collapse every folder. */
+function TreeMenu(props: {
+  canFold: boolean;
+  onExpandAll: () => void;
+  onCollapseAll: () => void;
+  scope: FolderScope;
+  onScopeChange: (scope: FolderScope) => void;
+}) {
   return (
     <Menu id="tree-menu" label="Tree options" icon="more" class="lc-tree__menu">
       {(pick) => (
         <>
+          <p class="lc-label lc-menu__label" id="tree-scope-label">
+            Show
+          </p>
+          <div role="group" aria-labelledby="tree-scope-label">
+            {scopes.map(([scope, label]) => (
+              <MenuChoice
+                key={scope}
+                checked={props.scope === scope}
+                onClick={pick(() => props.onScopeChange(scope))}
+              >
+                {label}
+              </MenuChoice>
+            ))}
+          </div>
+          <hr class="lc-menu__sep" />
           <p class="lc-label lc-menu__label" id="tree-view-label">
             View
           </p>
@@ -146,9 +176,9 @@ function Label({ name, flat, query }: { name: string; flat: boolean; query: stri
  * `lc-tree` as a WAI-ARIA tree: one tab stop, arrows to move, Right/Left to
  * open and close folders, Home/End, type-ahead. Files are real links. A
  * filter field above narrows it to matching paths; a menu switches between
- * nested, compact and flat views.
+ * documents and all files, and between nested, compact and flat views.
  */
-export function FileTree({ root, title, current, hrefFor }: Props) {
+export function FileTree({ root, title, current, hrefFor, scope, onScopeChange }: Props) {
   const view = treeView.value;
   const [query, setQuery] = useState("");
   const filter = query.trim();
@@ -289,6 +319,8 @@ export function FileTree({ root, title, current, hrefFor }: Props) {
           canFold={view !== "flat" && !filter}
           onExpandAll={() => setExpanded(new Set(directoryPaths(root)))}
           onCollapseAll={() => setExpanded(new Set())}
+          scope={scope}
+          onScopeChange={onScopeChange}
         />
       </div>
       <div class="lc-tree__filter">

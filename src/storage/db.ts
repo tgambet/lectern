@@ -7,6 +7,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import type { StoredRoot } from "../fs/file-system-access-fs.ts";
 import type { TextQuote } from "../marks/anchor.ts";
+import type { FolderScope } from "../tree/documents.ts";
 import type { StoredIndex } from "../search/store.ts";
 
 export interface FolderRecord {
@@ -19,6 +20,8 @@ export interface FolderRecord {
   docCount: number | null;
   lastFile: string | null;
   lastScroll: number;
+  /** Documents only (absent, the default) or every file (ADR 0016). */
+  scope?: FolderScope;
 }
 
 export interface SearchTextRecord {

@@ -1,5 +1,5 @@
 import { basename, dirname, splitPath } from "../fs/path.ts";
-import { documentKind } from "./documents.ts";
+import { documentKind, type FolderScope } from "./documents.ts";
 import type { FileIndex } from "./file-index.ts";
 
 export interface TreeNode {
@@ -30,8 +30,15 @@ function compare(a: TreeNode, b: TreeNode): number {
   return collator.compare(a.name, b.name);
 }
 
-/** The documents of an index as a tree: folders without documents are left out. */
-export function buildDocumentTree(index: FileIndex, rootName: string): TreeNode {
+/**
+ * The documents of an index as a tree: folders without documents are left
+ * out. A folder showing all files lists every file of the index.
+ */
+export function buildDocumentTree(
+  index: FileIndex,
+  rootName: string,
+  scope: FolderScope = "documents",
+): TreeNode {
   const root: TreeNode = { kind: "directory", name: rootName, path: "", children: [] };
   const dirs = new Map<string, TreeNode>([["", root]]);
 
@@ -45,7 +52,7 @@ export function buildDocumentTree(index: FileIndex, rootName: string): TreeNode 
   };
 
   for (const file of index.files) {
-    if (!documentKind(file)) continue;
+    if (scope === "documents" && !documentKind(file)) continue;
     dirNode(dirname(file)).children.push({
       kind: "file",
       name: basename(file),

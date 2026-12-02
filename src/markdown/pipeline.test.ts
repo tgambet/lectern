@@ -9,6 +9,7 @@ const files = new Set([
   "docs/api.html",
   "docs/img/a.png",
   "spec.pdf",
+  "src/main.ts",
 ]);
 const dirs = new Set(["", "docs", "docs/img"]);
 
@@ -100,6 +101,13 @@ describe("links", () => {
     const out = await html("[spec](../spec.pdf) ![logo](img/a.png)");
     expect(out).toContain('href="/~/r1/spec.pdf" data-link="file" target="_blank"');
     expect(out).toContain('src="/~/r1/docs/img/a.png"');
+  });
+
+  it("opens source files in the reader when the folder shows all files", async () => {
+    const md = "[main](../src/main.ts#L3)";
+    expect(await html(md)).toContain('href="/~/r1/src/main.ts" data-link="file"');
+    const all = toHtml((await renderMarkdown(md, { ...ctx(), scope: "all" })).tree);
+    expect(all).toContain('href="/read/repo/src/main.ts#L3" data-link="internal"');
   });
 
   it("marks broken links and images", async () => {

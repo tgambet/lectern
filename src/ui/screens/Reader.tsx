@@ -9,11 +9,16 @@ import {
 } from "../../app/document.ts";
 import { hash, navigate, route } from "../../app/router.ts";
 import { readUrl } from "../../app/routes.ts";
-import { openAnotherFolder } from "../../app/session.ts";
+import { openAnotherFolder, setFolderScope } from "../../app/session.ts";
 import { basename } from "../../fs/path.ts";
 import type { FsChange, VirtualFS } from "../../fs/virtual-fs.ts";
 import { updateFolder, type FolderRecord } from "../../storage/db.ts";
-import { countDocuments, landingFor } from "../../tree/documents.ts";
+import {
+  countDocuments,
+  documentKind,
+  landingFor,
+  type FolderScope,
+} from "../../tree/documents.ts";
 import { buildFileIndex, lookup, type FileIndex } from "../../tree/file-index.ts";
 import { relevantChanges, touches } from "../../tree/changes.ts";
 import { createIgnoreRule, type IgnoreRule } from "../../tree/ignore.ts";
@@ -36,7 +41,6 @@ import {
 import { Notice } from "../components/Notice.tsx";
 import { SearchBox } from "../components/SearchBox.tsx";
 import { SearchClient } from "../../search/client.ts";
-import { documentKind } from "../../tree/documents.ts";
 import { InstallButton } from "../components/InstallButton.tsx";
 import { readingWidth, sidebarWidth, zen } from "../../app/preferences.ts";
 import { WidthMenu, ZenButton, ZenExit } from "../components/ReadingControls.tsx";
@@ -136,8 +140,15 @@ function useFileIndex(fs: VirtualFS, folderId: string) {
   return { index, progress, failed, changed };
 }
 
-/** One search worker per open folder, re-synced whenever the file index changes. */
-function useSearch(folderId: string, index: FileIndex | null): SearchClient | null {
+/**
+ * One search worker per open folder, re-synced whenever the file index or the
+ * folder's scope changes: source files are indexed only when it shows all files.
+ */
+function useSearch(
+  folderId: string,
+  index: FileIndex | null,
+  scope: FolderScope,
+): SearchClient | null {
   const [client, setClient] = useState<SearchClient | null>(null);
   useEffect(() => {
     const next = new SearchClient(folderId);
@@ -145,8 +156,9 @@ function useSearch(folderId: string, index: FileIndex | null): SearchClient | nu
     return () => next.dispose();
   }, [folderId]);
   useEffect(() => {
-    if (client && index) client.sync([...index.files].filter((p) => documentKind(p) !== null));
-  }, [client, index]);
+    if (client && index)
+      client.sync([...index.files].filter((p) => documentKind(p, scope) !== null));
+  }, [client, index, scope]);
   return client;
 }
 
@@ -251,6 +263,14 @@ function DocumentBody(props: {
     case "markdown":
     case "text":
       return <Article tree={annotated ?? view.rendered.tree} />;
+    case "code":
+      // The file name heads the page for assistive technology, as for HTML documents.
+      return (
+        <>
+          <h1 class="lc-sr-only">{basename(view.path)}</h1>
+          <Article tree={view.tree} />
+        </>
+      );
     case "missing":
       return (
         <Notice kind="warn" label="Not found" live>
@@ -270,6 +290,7 @@ function DocumentBody(props: {
           folderId={record.id}
           path={view.path}
           hasScripts={view.hasScripts}
+          scope={record.scope}
           onNavigate={(path, how) =>
             navigate(readUrl(record.name, path), { replace: how === "replace" })
           }
@@ -278,7 +299,9 @@ function DocumentBody(props: {
     case "other":
       return (
         <Notice kind="info" label="Not a document">
-          Lectern shows Markdown, HTML and text documents.{" "}
+          {record.scope === "all"
+            ? "Lectern shows documents and source files."
+            : "Lectern shows Markdown, HTML and text documents."}{" "}
           <a href={fileUrl(record.id, view.path)} target="_blank">
             Open {basename(view.path)} as a file
           </a>
@@ -296,8 +319,9 @@ function DocumentBody(props: {
 
 export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: boolean }) {
   const { record, fs, onLoad } = props;
+  const scope = record.scope ?? "documents";
   const { index, progress, failed, changed } = useFileIndex(fs, record.id);
-  const search = useSearch(record.id, index);
+  const search = useSearch(record.id, index, scope);
   const [view, setView] = useState<DocumentView | null>(null);
   const restored = useRef(false);
   const shownPath = useRef<string | null>(null);
@@ -335,7 +359,7 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
     if (!index || path === null || lookup(index, path) === "directory") return;
     let live = true;
     void whenControlled()
-      .then(() => loadDocument({ fs, index, folderId: record.id }, path))
+      .then(() => loadDocument({ fs, index, folderId: record.id, scope }, path))
       .then((next) => {
         if (!live) return;
         setView(next);
@@ -344,7 +368,7 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
     return () => {
       live = false;
     };
-  }, [fs, index, path, record.id]);
+  }, [fs, index, path, record.id, scope]);
 
   // After a document renders: anchor, restored scroll, or top; focus moves to the article.
   // The same document read again (the folder changed) keeps the reader's place.
@@ -392,10 +416,18 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
     : undefined;
   const framed = view?.kind === "html";
   const tree = useMemo(
-    () => (index ? buildDocumentTree(index, record.name) : null),
-    [index, record.name],
+    () => (index ? buildDocumentTree(index, record.name, scope) : null),
+    [index, record.name, scope],
   );
   const docCount = index ? countDocuments(index) : null;
+  const treeTitle =
+    scope === "all"
+      ? `${record.name} · ${index?.files.size} ${index?.files.size === 1 ? "file" : "files"}`
+      : `${record.name} · ${docCount} ${docCount === 1 ? "document" : "documents"}`;
+  const changeScope = (next: FolderScope) => {
+    void setFolderScope(next);
+    announce(next === "all" ? "Showing all files." : "Showing documents only.");
+  };
   // Only a slow folder is worth a word; the running count stays silent.
   const reading = useSettled(tree || failed ? "" : `Reading ${record.name}…`, 1000);
 
@@ -427,7 +459,11 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
     [notesById],
   );
 
-  const isDocument = view?.kind === "markdown" || view?.kind === "text" || view?.kind === "html";
+  const isDocument =
+    view?.kind === "markdown" ||
+    view?.kind === "text" ||
+    view?.kind === "html" ||
+    view?.kind === "code";
   const bookmarked = isDocument && marks.bookmarks.some((b) => b.path === view.path);
   const toggleBookmark = () => {
     if (!isDocument) return;
@@ -501,9 +537,11 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
           {tree ? (
             <FileTree
               root={tree}
-              title={`${record.name} · ${docCount} ${docCount === 1 ? "document" : "documents"}`}
+              title={treeTitle}
               current={view?.path ?? null}
               hrefFor={(p) => readUrl(record.name, p)}
+              scope={scope}
+              onScopeChange={changeScope}
             />
           ) : (
             <p class="lc-label app-reader__status">

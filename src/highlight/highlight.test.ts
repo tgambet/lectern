@@ -2,7 +2,12 @@ import { toHtml } from "hast-util-to-html";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { readUrl } from "../app/routes.ts";
 import { renderMarkdown } from "../markdown/pipeline.ts";
-import { hasCodeBlocks, highlightCodeBlocks } from "./highlight.ts";
+import {
+  MAX_HIGHLIGHTED_CHARS,
+  hasCodeBlocks,
+  highlightCodeBlocks,
+  renderSource,
+} from "./highlight.ts";
 import { grammarFor, grammars } from "./languages.ts";
 
 async function highlighted(md: string) {
@@ -65,5 +70,32 @@ describe("highlighting", () => {
     const { html } = await highlighted("```html\n<script>alert(1)</script>\n```");
     expect(html).not.toContain("<script>");
     expect(html).toContain("&#x3C;");
+  });
+});
+
+describe("source files", () => {
+  it("renders one numbered, highlighted block marked as source", async () => {
+    const tree = await renderSource("\uFEFFconst a = 1;\r\n// two\r\n", "typescript");
+    const html = toHtml(tree);
+    expect(html).toMatch(/^<pre data-lang="typescript" data-source=""><code>/);
+    expect(html.match(/class="line"/g)).toHaveLength(2);
+    expect(html).toContain('class="tk-kw"');
+    expect(html).not.toContain("style=");
+  });
+
+  it("shows text without a grammar, or too large, as plain lines", async () => {
+    const plain = toHtml(await renderSource("a,b\n\n1,2", "text"));
+    expect(plain).toBe(
+      '<pre data-lang="text" data-source=""><code><span class="line">a,b</span>\n' +
+        '<span class="line"></span>\n<span class="line">1,2</span></code></pre>',
+    );
+    const big = toHtml(await renderSource("let x;\n".repeat(MAX_HIGHLIGHTED_CHARS / 4), "js"));
+    expect(big).not.toContain("tk-");
+  });
+
+  it("never interprets the file", async () => {
+    const html = toHtml(await renderSource("<script>alert(1)</script>\n<b>x</b>", "text"));
+    expect(html).toContain("&#x3C;script>alert(1)&#x3C;/script>");
+    expect(html).not.toContain("<b>");
   });
 });
