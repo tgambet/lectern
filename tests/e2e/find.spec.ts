@@ -99,8 +99,9 @@ test("the bar opens from the header, on any document, and is about that document
   await openFixture(page, files);
   await page.getByRole("button", { name: "Find in this document" }).click();
   const input = bar(page).getByRole("textbox", { name: "Find in this document" });
-  await expect(input).toBeFocused();
-  await input.pressSequentially("paragraph 12");
+  // Typed at once, without waiting for the field.
+  await page.keyboard.type("paragraph 12");
+  await expect(input).toHaveValue("paragraph 12");
   await expect(count(page)).toHaveText("1 of 1");
   await expect(input).toBeFocused();
   await input.fill("paragraph");
