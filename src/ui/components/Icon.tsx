@@ -17,6 +17,13 @@ const paths = {
       <path d="M10.5 10.5L14 14" />
     </>
   ),
+  // Search, struck through: a folder left out of it.
+  unsearched: (
+    <>
+      <circle cx="7" cy="7" r="4.5" />
+      <path d="M10.5 10.5L14 14M2 14L12.5 1.5" />
+    </>
+  ),
   sun: (
     <>
       <circle cx="8" cy="8" r="3" />

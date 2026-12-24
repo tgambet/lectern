@@ -48,6 +48,9 @@
 .lc-tree__item[aria-current="page"] .lc-ic { color: var(--accent); }
 .lc-tree__state { display: inline-flex; flex: none; margin-left: auto; }
 .lc-tree__item .lc-tree__state .lc-ic { color: var(--accent); }
+.lc-tree__item[data-unsearched] .lc-tree__label, .lc-tree__item[data-unsearched] .lc-tree__state .lc-ic { color: var(--ink-muted); }
+.lc-tree__row-menu { left: var(--space-2); right: var(--space-2); margin: 0; }
+.lc-tree__row-menu .lc-btn { overflow-wrap: anywhere; text-align: left; }
 .lc-tree__chev { transition: none; }
 .lc-tree__chev[data-open] { transform: rotate(90deg); }
 
@@ -58,6 +61,8 @@
 .lc-menu .lc-btn[aria-pressed="true"] .lc-ic { color: var(--accent); }
 .lc-menu__label { padding: var(--space-1) var(--space-3) 0; margin: 0 0 var(--space-1); }
 .lc-menu__mark { width: 16px; flex: none; }
+.lc-menu__hint { max-width: 220px; margin: 0; padding: 0 var(--space-3) var(--space-1); font: 400 12px/16px var(--font-sans); color: var(--ink-muted); }
+.lc-menu__path { min-width: 0; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12px/16px var(--font-mono); }
 .lc-menu__sep { margin: var(--space-1) var(--space-2); border: 0; border-top: 1px solid var(--rule); }
 
 /* Splitter: resizes the region to its left; a hairline shows on hover, drag and focus */

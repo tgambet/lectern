@@ -14,6 +14,8 @@ import {
   type TreeRow,
   type TreeView,
 } from "../../tree/tree.ts";
+import { excludedBy } from "../../tree/exclusions.ts";
+import { FolderRowMenu, type FolderRow } from "./FolderRowMenu.tsx";
 import { Icon } from "./Icon.tsx";
 import { useSettled } from "../use-settled.ts";
 import {
@@ -36,6 +38,10 @@ interface Props {
   onScopeChange: (scope: FolderScope) => void;
   /** Paths of the bookmarked documents. */
   bookmarked: ReadonlySet<string>;
+  /** Folders left out of the search. */
+  excluded: readonly string[];
+  onExclude: (path: string) => void;
+  onInclude: (path: string) => void;
   /** Escape: the reader leaves the tree for the document. */
   onLeave: () => void;
 }
@@ -58,6 +64,8 @@ function TreeMenu(props: {
   onCollapseAll: () => void;
   scope: FolderScope;
   onScopeChange: (scope: FolderScope) => void;
+  excluded: readonly string[];
+  onInclude: (path: string) => void;
 }) {
   return (
     <Menu id="tree-menu" label="Tree options" icon="more" class="lc-tree__menu">
@@ -92,6 +100,29 @@ function TreeMenu(props: {
               </MenuChoice>
             ))}
           </div>
+          <hr class="lc-menu__sep" />
+          <p class="lc-label lc-menu__label" id="tree-excluded-label">
+            Excluded from search
+          </p>
+          {props.excluded.length === 0 ? (
+            <p class="lc-menu__hint">None. Right-click a folder, or press Shift+F10 on it.</p>
+          ) : (
+            <div role="group" aria-labelledby="tree-excluded-label">
+              {props.excluded.map((path) => (
+                <button
+                  key={path}
+                  type="button"
+                  class="lc-btn"
+                  aria-label={`Include ${path} in search`}
+                  title={`Include ${path} in search`}
+                  onClick={pick(() => props.onInclude(path))}
+                >
+                  <Icon name="close" />
+                  <span class="lc-menu__path">{path}</span>
+                </button>
+              ))}
+            </div>
+          )}
           <hr class="lc-menu__sep" />
           <button
             type="button"
@@ -178,10 +209,11 @@ function Label({ name, flat, query }: { name: string; flat: boolean; query: stri
 }
 
 /** What a row shows beyond its name, at its end; the row's `aria-label` says it in words. */
-function RowState({ name }: { name: "bookmarked" }) {
+function RowState({ state }: { state: "bookmarked" | "not searched" }) {
+  const marked = state === "bookmarked";
   return (
-    <span class="lc-tree__state" title="Bookmarked">
-      <Icon name={name} />
+    <span class="lc-tree__state" title={marked ? "Bookmarked" : "Excluded from search"}>
+      <Icon name={marked ? "bookmarked" : "unsearched"} />
     </span>
   );
 }
@@ -195,7 +227,8 @@ function RowState({ name }: { name: "bookmarked" }) {
  * documents and all files, and between nested, compact and flat views.
  */
 export function FileTree(props: Props) {
-  const { root, title, current, hrefFor, scope, onScopeChange, bookmarked, onLeave } = props;
+  const { root, title, current, hrefFor, scope, onScopeChange, bookmarked, excluded, onLeave } =
+    props;
   const view = treeView.value;
   const [query, setQuery] = useState("");
   const filter = query.trim();
@@ -205,6 +238,7 @@ export function FileTree(props: Props) {
   const [focused, setFocused] = useState<string | null>(current);
   const items = useRef(new Map<string, HTMLAnchorElement>());
   const list = useRef<HTMLUListElement>(null);
+  const [menuRow, setMenuRow] = useState<FolderRow | null>(null);
 
   // Reveal the open document when it changes.
   useEffect(() => {
@@ -315,6 +349,22 @@ export function FileTree(props: Props) {
     event.preventDefault();
   };
 
+  // Right click, the Menu key and Shift+F10 all arrive here. Files keep the browser's link menu.
+  const onContextMenu = (event: MouseEvent, node: TreeNode) => {
+    if (node.kind !== "directory") return;
+    event.preventDefault();
+    const el = event.currentTarget as HTMLElement;
+    el.focus();
+    const box = el.getBoundingClientRect();
+    const frame = el.closest(".lc-tree")!.getBoundingClientRect();
+    setMenuRow({
+      path: node.path,
+      name: node.name,
+      top: box.top - frame.top,
+      bottom: box.bottom - frame.top,
+    });
+  };
+
   const firstFile = rows.find((r) => r.node.kind === "file")?.node.path;
   const matches = rows.filter((r) => r.node.kind === "file").length;
   const announced = useSettled(
@@ -352,6 +402,8 @@ export function FileTree(props: Props) {
           onCollapseAll={() => setExpanded(new Set())}
           scope={scope}
           onScopeChange={onScopeChange}
+          excluded={excluded}
+          onInclude={props.onInclude}
         />
       </div>
       <div class="lc-tree__filter">
@@ -371,7 +423,8 @@ export function FileTree(props: Props) {
         {announced}
       </p>
       <p class="lc-sr-only" id="tree-keys">
-        Escape goes to the document. Control with Up or Down passes over closed folders.
+        Escape goes to the document. Control with Up or Down passes over closed folders. Shift+F10
+        on a folder offers to exclude it from the search.
       </p>
       {rows.length === 0 ? (
         <p class="lc-tree__empty">No document name matches “{filter}”.</p>
@@ -389,7 +442,12 @@ export function FileTree(props: Props) {
             const group = siblings.get(parent) ?? [];
             const isDir = node.kind === "directory";
             const isOpen = isDir && (!!filter || expanded.has(node.path));
-            const state = bookmarked.has(node.path) ? "bookmarked" : null;
+            const outside = excludedBy(node.path, excluded);
+            const state = bookmarked.has(node.path)
+              ? "bookmarked"
+              : outside === node.path
+                ? "not searched"
+                : null;
             return (
               <li key={node.path} role="none">
                 <a
@@ -406,7 +464,9 @@ export function FileTree(props: Props) {
                   aria-label={
                     state ? `${node.name}, ${state}` : view === "flat" ? node.name : undefined
                   }
+                  data-unsearched={outside !== null ? "" : undefined}
                   tabIndex={node.path === tabStop ? 0 : -1}
+                  onContextMenu={(event) => onContextMenu(event, node)}
                   aria-level={depth + 1}
                   aria-setsize={group.length}
                   aria-posinset={group.findIndex((r) => r.node.path === node.path) + 1}
@@ -430,12 +490,25 @@ export function FileTree(props: Props) {
                   )}
                   <Icon name={isDir ? "folder" : "document"} />
                   <Label name={node.name} flat={view === "flat"} query={filter} />
-                  {state && <RowState name={state} />}
+                  {state && <RowState state={state} />}
                 </a>
               </li>
             );
           })}
         </ul>
+      )}
+      {menuRow && (
+        <FolderRowMenu
+          key={menuRow.path}
+          row={menuRow}
+          excludedBy={excludedBy(menuRow.path, excluded)}
+          onExclude={props.onExclude}
+          onInclude={props.onInclude}
+          onClose={(refocus) => {
+            setMenuRow(null);
+            if (refocus) items.current.get(menuRow.path)?.focus();
+          }}
+        />
       )}
       <p class="lc-label app-reader__foot">Read-only · works offline</p>
       <ResizeHandle />
