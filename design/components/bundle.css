@@ -46,6 +46,8 @@
 .lc-tree__item[aria-current="page"] { background: var(--accent-soft); border-left-color: var(--accent); font-weight: 500; }
 .lc-tree__item .lc-ic { color: var(--ink-muted); }
 .lc-tree__item[aria-current="page"] .lc-ic { color: var(--accent); }
+.lc-tree__state { display: inline-flex; flex: none; margin-left: auto; }
+.lc-tree__item .lc-tree__state .lc-ic { color: var(--accent); }
 .lc-tree__chev { transition: none; }
 .lc-tree__chev[data-open] { transform: rotate(90deg); }
 
