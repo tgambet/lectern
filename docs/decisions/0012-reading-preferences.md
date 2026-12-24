@@ -9,7 +9,7 @@ The reader gained preferences: the file tree's width, its view (nested, compact 
 
 ## Decision
 
-- **localStorage, like the theme** (ADR 0002), in `src/app/preferences.ts`: one key per preference (`lectern.sidebar`, `lectern.tree-view`, `lectern.reading-width`), read synchronously at startup so the first render already has the right layout, with no flash and no async state. Values are tiny and per device; IndexedDB stays for folders and search data.
+- **localStorage, like the theme** (ADR 0002), in `src/app/preferences.ts`: one key per preference (`lectern.sidebar`, `lectern.tree-view`, `lectern.reading-width`, and since 1.3 `lectern.toc` and `lectern.toc-wrap` for the table of contents), read synchronously at startup so the first render already has the right layout, with no flash and no async state. Values are tiny and per device; IndexedDB stays for folders and search data.
 - **Per device, not per folder.** These are about the screen and the reader's habits, not the content.
 - Unknown or malformed stored values fall back to the default; blocked storage keeps the choice for the session.
 - **Zen is not kept.** A new visit starts with the tree and header, so nobody lands in an app with no visible way around. Alt+Z toggles it (a modifier, for WCAG 2.1.4), Escape and a quiet close button leave it.

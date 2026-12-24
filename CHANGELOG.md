@@ -4,6 +4,7 @@
 
 - File tree from the keyboard: opening a document keeps the focus in the tree, so the arrows go on from there; Escape goes to the document. Down and Up go through closed folders, opening them; with Ctrl they pass over. The focus no longer jumps back when a document loads late, or gets lost when its row goes away.
 - Find in document: opening a search result goes to the passage that matched, marks every occurrence and shows how many there are; Enter, F3 and Shift+F3 go through them, Escape leaves the reader on the current one. A header button opens the same bar for any document, HTML included (scripts off). Ctrl+F stays the browser's. See ADR 0018.
+- Table of contents: sub-sections are indented and fold under their section, titles wrap or keep to one line (full title in a tooltip, or on keyboard focus), and its width can be changed like the file tree's. Its options menu holds the same choices.
 - Exclude a folder from the search: right-click it in the tree (or Shift+F10). It stays in the tree, dimmed; the tree's options list the excluded folders. The choice is kept with the folder, and the text of excluded documents leaves the index. See ADR 0017.
 - Bookmarked documents show it in the file tree.
 - Dependencies updated (pnpm 12.30.1, Vite+ 1.11.1, TypeScript 7.1, Shiki 4.8, Preact 11.3, Playwright 1.66); `pnpm audit` is clean, with new overrides for `css-what` and `domutils` (build-time, through `@preact/preset-vite`).

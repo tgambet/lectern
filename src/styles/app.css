@@ -195,10 +195,13 @@ html:has(.app-find) {
 
 .app-reader__toc {
   flex: 0 0 var(--toc);
+  /* The list scrolls inside: a scrolling panel would clip the splitter and the menu. */
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   position: sticky;
   top: var(--header-h, 0px);
   max-height: calc(100dvh - var(--header-h, 0px));
-  overflow-y: auto;
   box-sizing: border-box;
   padding: var(--space-7) var(--space-5) var(--space-5) 0;
   background: var(--paper);

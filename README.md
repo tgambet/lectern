@@ -17,7 +17,7 @@ Lectern is an installable web app that opens a folder on your computer and shows
 - **Remembers** the folders you opened (switch or forget them), the last document and its scroll position. Reopening takes at most one click.
 - **Reloads live**: edit a file in your editor and the open document, the tree and the search index follow, keeping your place.
 - **Keeps your notes.** Bookmark a document, or add a Markdown note on a selection or the section you are reading. Notes live in the browser, never in your folder, and can be exported as JSON.
-- **Adapts to you**: reading width, zen mode, resizable tree, light, dark or system theme, keyboard and screen-reader friendly (checked with axe in both themes).
+- **Adapts to you**: reading width, zen mode, resizable tree and table of contents, light, dark or system theme, keyboard and screen-reader friendly (checked with axe in both themes).
 - **Works offline** once installed.
 
 Press **Try the demo folder** on the first screen to see it without opening anything.

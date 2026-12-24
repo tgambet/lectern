@@ -65,8 +65,9 @@
 .lc-menu__path { min-width: 0; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12px/16px var(--font-mono); }
 .lc-menu__sep { margin: var(--space-1) var(--space-2); border: 0; border-top: 1px solid var(--rule); }
 
-/* Splitter: resizes the region to its left; a hairline shows on hover, drag and focus */
+/* Splitter: resizes the panel whose right edge it sits on (left edge with `--left`); a hairline shows on hover, drag and focus */
 .lc-splitter { position: absolute; top: 0; bottom: 0; right: calc(-1 * var(--space-4)); width: var(--space-5); cursor: col-resize; touch-action: none; outline: none; }
+.lc-splitter--left { right: auto; left: calc(-1 * var(--space-5)); }
 .lc-splitter::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(50% - 1px); width: 2px; border-radius: var(--radius-pill); background: transparent; }
 .lc-splitter:hover::after, .lc-splitter[data-dragging]::after { background: var(--rule-strong); }
 .lc-splitter:focus-visible::after { background: var(--focus); }
@@ -198,14 +199,27 @@
 .lc-prose .lc-remote-img { display: inline-block; font: 400 12px/16px var(--font-sans); color: var(--ink-muted); border: 1px dashed var(--rule-strong); border-radius: var(--radius-sm); padding: 1px 6px; }
 
 /* Table of contents */
-.lc-toc { font: 400 13px/20px var(--font-sans); }
+.lc-toc { position: relative; box-sizing: border-box; display: flex; flex-direction: column; min-height: 0; font: 400 13px/20px var(--font-sans); }
+.lc-toc__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); margin-bottom: var(--space-1); }
+.lc-toc__head .lc-label { margin: 0; }
+.lc-toc__menu { position: relative; flex: none; }
+.lc-toc__menu > .lc-btn { padding: var(--space-1); color: var(--ink-muted); }
+.lc-toc__menu > .lc-btn:hover { color: var(--ink); }
 .lc-toc ul { list-style: none; margin: 0; padding: 0; }
-.lc-toc li { padding: var(--space-1) 0; }
-.lc-toc__link { color: var(--ink-muted); text-decoration: none; border-radius: var(--radius-sm); }
+.lc-toc__list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-wrap: anywhere; }
+.lc-toc__row { display: flex; align-items: flex-start; }
+.lc-toc__fold { box-sizing: border-box; flex: none; width: var(--space-5); height: 28px; padding: 0 var(--space-1); display: inline-flex; align-items: center; background: none; border: 0; border-radius: var(--radius-sm); color: var(--ink-muted); }
+button.lc-toc__fold { cursor: pointer; }
+button.lc-toc__fold:hover { background: var(--paper-sunken); color: var(--ink); }
+.lc-toc__link { box-sizing: border-box; flex: 1 1 auto; display: block; min-width: 0; padding: var(--space-1); color: var(--ink-muted); text-decoration: none; border-radius: var(--radius-sm); }
 .lc-toc__link:hover { color: var(--ink); }
-.lc-toc__link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lc-toc__link:focus-visible, .lc-toc__fold:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .lc-toc__link[aria-current="true"] { color: var(--accent); font-weight: 500; }
-.lc-toc__item--3 { padding-left: var(--space-3); }
+/* Sub-sections sit under their section's title, past the chevron, along a hairline */
+.lc-toc .lc-toc__sub { margin-left: calc(var(--space-3) - 1px); padding-left: var(--space-5); border-left: 1px solid var(--rule); }
+/* One line per title; the keyboard has no tooltip, so the focused one unfolds */
+.lc-toc[data-nowrap] .lc-toc__link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-toc[data-nowrap] .lc-toc__link:focus-visible { white-space: normal; }
 
 /* Notice actions */
 .lc-notice__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }

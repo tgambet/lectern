@@ -131,7 +131,7 @@ test.describe("search and filter", () => {
     await expect(page.getByRole("option").first()).toBeVisible();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { level: 1, name: "Guide" })).toBeVisible();
-    // On the first match, "Install" being close enough to "installer".
+    // On the passage that matched.
     await expect(main(page).locator(":focus")).toContainText("installer");
   });
 
@@ -306,7 +306,8 @@ test.describe("the tree's width without dragging (WCAG 2.5.7)", () => {
 test("the splitter is a 24 px target", async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await openFixture(page);
-  const box = (await page.getByRole("separator").boundingBox())!;
+  const splitter = page.getByRole("separator", { name: "Resize the file tree" });
+  const box = (await splitter.boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(24);
 });
 

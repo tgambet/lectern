@@ -1,46 +1,101 @@
-import { SIDEBAR_MAX, SIDEBAR_MIN, clampSidebar, sidebarWidth } from "../../app/preferences.ts";
+import type { Signal } from "@preact/signals";
+import {
+  SIDEBAR_MAX,
+  SIDEBAR_MIN,
+  TOC_MAX,
+  TOC_MIN,
+  clamp,
+  sidebarWidth,
+  tocWidth,
+} from "../../app/preferences.ts";
 
 const STEP = 16;
-
-/** The design default, `--sidebar`, in pixels. */
-function defaultWidth(): number {
-  const token = getComputedStyle(document.documentElement).getPropertyValue("--sidebar");
-  return parseFloat(token) || SIDEBAR_MIN;
-}
-
-const width = () => sidebarWidth.value ?? defaultWidth();
-
 /** How far each "Narrower" or "Wider" goes: enough to be worth two clicks. */
 const MENU_STEP = 48;
 
-/** For the tree's menu: the splitter's job without dragging (WCAG 2.5.7). */
-export function narrowTree() {
-  sidebarWidth.value = clampSidebar(width() - MENU_STEP);
+/** A side panel whose width the reader chooses. */
+export class Panel {
+  readonly #chosen: Signal<number | null>;
+  /** The design token holding the default width. */
+  readonly #token: string;
+  readonly min: number;
+  readonly max: number;
+
+  constructor(chosen: Signal<number | null>, token: string, min: number, max: number) {
+    this.#chosen = chosen;
+    this.#token = token;
+    this.min = min;
+    this.max = max;
+  }
+
+  get width(): number {
+    if (this.#chosen.value !== null) return this.#chosen.value;
+    const token = getComputedStyle(document.documentElement).getPropertyValue(this.#token);
+    return parseFloat(token) || this.min;
+  }
+
+  set width(next: number) {
+    this.#chosen.value = clamp(next, this.min, this.max);
+  }
+
+  /** Back to the design default. */
+  reset() {
+    this.#chosen.value = null;
+  }
 }
 
-export function widenTree() {
-  sidebarWidth.value = clampSidebar(width() + MENU_STEP);
-}
+export const treePanel = new Panel(sidebarWidth, "--sidebar", SIDEBAR_MIN, SIDEBAR_MAX);
+export const tocPanel = new Panel(tocWidth, "--toc", TOC_MIN, TOC_MAX);
 
-export const canNarrowTree = () => width() > SIDEBAR_MIN;
-export const canWidenTree = () => width() < SIDEBAR_MAX;
+/** "Narrower" and "Wider" for a panel's menu: the splitter's job without dragging (WCAG 2.5.7). */
+export function WidthChoices(props: { panel: Panel; pick: (action: () => void) => () => void }) {
+  const { panel, pick } = props;
+  return (
+    <>
+      <button
+        type="button"
+        class="lc-btn"
+        disabled={panel.width <= panel.min}
+        onClick={pick(() => (panel.width -= MENU_STEP))}
+      >
+        Narrower
+      </button>
+      <button
+        type="button"
+        class="lc-btn"
+        disabled={panel.width >= panel.max}
+        onClick={pick(() => (panel.width += MENU_STEP))}
+      >
+        Wider
+      </button>
+    </>
+  );
+}
 
 /**
- * `lc-splitter` on the tree's right edge: drag, or focus and use the arrows,
+ * `lc-splitter` on a panel's inner edge: drag, or focus and use the arrows,
  * Home and End. Double-click (or Enter) returns to the default width. Without
- * dragging or a keyboard, the tree's menu has "Narrower" and "Wider".
+ * dragging or a keyboard, the panel's menu has "Narrower" and "Wider".
  */
-export function ResizeHandle() {
-  const set = (next: number) => (sidebarWidth.value = clampSidebar(next));
+export function ResizeHandle(props: {
+  panel: Panel;
+  label: string;
+  /** Id of the element it resizes. */
+  controls: string;
+  /** The panel's edge it sits on: moving away from the panel widens it. */
+  edge: "left" | "right";
+}) {
+  const { panel, edge } = props;
+  const outward = edge === "right" ? 1 : -1;
 
   const onPointerDown = (event: PointerEvent) => {
     if (event.button !== 0) return;
     const handle = event.currentTarget as HTMLElement;
     const startX = event.clientX;
-    const start = width();
+    const start = panel.width;
     handle.setPointerCapture(event.pointerId);
     handle.dataset.dragging = "";
-    const onMove = (e: PointerEvent) => set(start + e.clientX - startX);
+    const onMove = (e: PointerEvent) => (panel.width = start + (e.clientX - startX) * outward);
     const onUp = () => {
       delete handle.dataset.dragging;
       handle.removeEventListener("pointermove", onMove);
@@ -54,22 +109,21 @@ export function ResizeHandle() {
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const current = width();
     switch (event.key) {
       case "ArrowLeft":
-        set(current - STEP);
+        panel.width -= STEP * outward;
         break;
       case "ArrowRight":
-        set(current + STEP);
+        panel.width += STEP * outward;
         break;
       case "Home":
-        set(SIDEBAR_MIN);
+        panel.width = panel.min;
         break;
       case "End":
-        set(SIDEBAR_MAX);
+        panel.width = panel.max;
         break;
       case "Enter":
-        sidebarWidth.value = null;
+        panel.reset();
         break;
       default:
         return;
@@ -79,17 +133,17 @@ export function ResizeHandle() {
 
   return (
     <div
-      class="lc-splitter"
+      class={edge === "left" ? "lc-splitter lc-splitter--left" : "lc-splitter"}
       role="separator"
       aria-orientation="vertical"
-      aria-label="Resize the file tree"
-      aria-controls="file-tree"
-      aria-valuemin={SIDEBAR_MIN}
-      aria-valuemax={SIDEBAR_MAX}
-      aria-valuenow={width()}
+      aria-label={props.label}
+      aria-controls={props.controls}
+      aria-valuemin={panel.min}
+      aria-valuemax={panel.max}
+      aria-valuenow={panel.width}
       tabIndex={0}
       onPointerDown={onPointerDown}
-      onDblClick={() => (sidebarWidth.value = null)}
+      onDblClick={() => panel.reset()}
       onKeyDown={onKeyDown}
     />
   );

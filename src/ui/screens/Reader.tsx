@@ -45,7 +45,7 @@ import { SearchBox } from "../components/SearchBox.tsx";
 import { SearchClient } from "../../search/client.ts";
 import type { SearchResult } from "../../search/indexer.ts";
 import { InstallButton } from "../components/InstallButton.tsx";
-import { readingWidth, sidebarWidth, zen } from "../../app/preferences.ts";
+import { readingWidth, sidebarWidth, tocWidth, zen } from "../../app/preferences.ts";
 import { WidthMenu, ZenButton, ZenExit } from "../components/ReadingControls.tsx";
 import { isTyping, isZenShortcut } from "../keys.ts";
 import { quoteOfSection, quoteOfSelection } from "../selection.ts";
@@ -753,8 +753,12 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
           )}
         </main>
         {!framed && (
-          <div class="app-reader__toc">
-            {view?.kind === "markdown" && <Toc entries={view.rendered.toc} />}
+          <div
+            class="app-reader__toc"
+            id="page-toc"
+            style={tocWidth.value === null ? undefined : { "--toc": `${tocWidth.value}px` }}
+          >
+            {view?.kind === "markdown" && <Toc key={view.path} entries={view.rendered.toc} />}
           </div>
         )}
       </div>
