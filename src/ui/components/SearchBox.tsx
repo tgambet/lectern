@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { navigate } from "../../app/router.ts";
 import type { SearchClient } from "../../search/client.ts";
 import type { SearchResult } from "../../search/indexer.ts";
 import { isSearchShortcut } from "../keys.ts";
@@ -11,12 +10,13 @@ interface Props {
   /** How many folders are left out of the search. */
   excluded: number;
   hrefFor: (path: string) => string;
+  onOpen: (result: SearchResult, query: string) => void;
 }
 
 const number = new Intl.NumberFormat();
 
 /** `lc-search`: a combobox over the folder's full-text index. */
-export function SearchBox({ client, excluded, hrefFor }: Props) {
+export function SearchBox({ client, excluded, hrefFor, onOpen }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[] | null>(null);
@@ -62,7 +62,7 @@ export function SearchBox({ client, excluded, hrefFor }: Props) {
     setOpen(false);
     // Not left on the page: the result may be the document already open.
     document.getElementById("main")?.focus({ preventScroll: true });
-    navigate(hrefFor(result.path));
+    onOpen(result, query.trim());
   };
 
   const showPopover = open && query.trim() !== "" && results !== null;

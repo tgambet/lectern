@@ -12,6 +12,7 @@ Lectern is a static single-page app plus a service worker. There is no server: e
 | `src/fs/`                      | `VirtualFS` interface, `MemoryFS`, `FileSystemAccessFS`, path utilities.                                                                       |
 | `src/app/`                     | App state (Preact signals), theme.                                                                                                             |
 | `src/ui/`                      | Preact components (thin ports of `lc-*`) and screens.                                                                                          |
+| `src/find/`                    | Find in the open document: matching (`match.ts`, no DOM) and the page side (`page.ts`).                                                        |
 | `src/sw/`                      | Service worker: precache, navigation fallback; later the virtual file server.                                                                  |
 | `tests/e2e/`                   | Playwright tests against the production build.                                                                                                 |
 
@@ -39,7 +40,7 @@ The picked `FileSystemDirectoryHandle` is stored in IndexedDB with a random fold
 4. HTML documents open in a sandboxed iframe on `/~/<folderId>/<path>` (ADR 0005). Scripts are off; when a document has some, a notice offers to run them in an opaque origin, with resources inlined by the service worker.
    With all files shown, source files render as one numbered, highlighted code block (ADR 0016).
 5. The last document and scroll position are saved per folder.
-6. A search worker indexes the folder's documents (and source files, when it shows all files) in the background (only changed files are re-read) and answers the header search box.
+6. A search worker indexes the folder's documents (and source files, when it shows all files) in the background (only changed files are re-read) and answers the header search box. Folders the reader excluded are left out (ADR 0017). Opening a result finds its words in the document and paints them with the CSS Custom Highlight API (`src/find/`, ADR 0018).
 7. Bookmarks and notes live in IndexedDB. Notes are found again by their quoted text and marked in a copy of the sanitized tree, as `<mark>` plus a numbered button (ADR 0014).
 
 ## Offline and updates

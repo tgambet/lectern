@@ -17,6 +17,15 @@ const paths = {
       <path d="M10.5 10.5L14 14" />
     </>
   ),
+  // Search in a document.
+  find: (
+    <>
+      <path d="M7.5 14H4V2h5l3 3v2" />
+      <path d="M9 2v3h3" />
+      <circle cx="10.75" cy="10.75" r="2.25" />
+      <path d="M12.4 12.4L14.5 14.5" />
+    </>
+  ),
   // Search, struck through: a folder left out of it.
   unsearched: (
     <>

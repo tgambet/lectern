@@ -43,6 +43,8 @@ export interface SearchResult {
   pathParts: SnippetPart[];
   title: string;
   snippet: SnippetPart[];
+  /** The document's own words that matched, outside its path. */
+  terms: string[];
 }
 
 export interface SyncProgress {
@@ -158,6 +160,7 @@ export class Indexer {
           path,
           pathParts: markMatches(path, inPath),
           title: String(hit.title ?? path),
+          terms: Object.keys(hit.match).filter((t) => hit.match[t]!.some((f) => f !== "path")),
           snippet: snippet(body, [...hit.terms, ...hit.queryTerms]),
         };
       }),

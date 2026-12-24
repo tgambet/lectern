@@ -131,7 +131,8 @@ test.describe("search and filter", () => {
     await expect(page.getByRole("option").first()).toBeVisible();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { level: 1, name: "Guide" })).toBeVisible();
-    await expect(main(page)).toBeFocused();
+    // On the first match, "Install" being close enough to "installer".
+    await expect(main(page).locator(":focus")).toContainText("installer");
   });
 
   test("the tree filter announces what it found", async ({ page }) => {

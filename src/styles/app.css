@@ -165,6 +165,34 @@ body {
   margin: 0 auto;
 }
 
+/* Stays under the header while the document scrolls, without pushing it down. */
+.app-find {
+  position: sticky;
+  top: calc(var(--header-h, 0px) + var(--space-3));
+  z-index: 10;
+  display: flex;
+  justify-content: flex-end;
+  height: 0;
+  /* In the space above the document's first line. */
+  margin: calc(-1 * var(--space-6)) 0 var(--space-6);
+}
+
+.app-find .lc-find {
+  height: max-content;
+}
+
+/* Above a frame it takes its own line: the frame scrolls by itself. */
+.app-reader__main--frame .app-find {
+  position: static;
+  height: auto;
+  margin: 0 0 var(--space-3);
+}
+
+/* What the keyboard or a match reaches stays clear of the bar. */
+html:has(.app-find) {
+  scroll-padding-top: calc(var(--header-h, 0px) + var(--space-8));
+}
+
 .app-reader__toc {
   flex: 0 0 var(--toc);
   position: sticky;

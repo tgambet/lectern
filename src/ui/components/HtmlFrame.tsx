@@ -15,6 +15,8 @@ interface Props {
   scope?: FolderScope;
   /** The frame moved to another document of the folder (`push`: a link the app should route). */
   onNavigate: (path: string, how: "replace" | "push") => void;
+  /** The document in the frame once loaded; null when Lectern cannot look inside. */
+  onDocument: (doc: Document | null, path: string) => void;
 }
 
 export function fileUrl(folderId: string, path: string): string {
@@ -37,7 +39,7 @@ function folderPath(folderId: string, url: URL): string | null {
  * routes its links to Markdown. Scripts on: opaque origin, the app cannot
  * look inside.
  */
-export function HtmlFrame({ folderId, path, hasScripts, scope, onNavigate }: Props) {
+export function HtmlFrame({ folderId, path, hasScripts, scope, onNavigate, onDocument }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   /** What the frame shows, to avoid reloading it when the app follows its navigation. */
   const shown = useRef<string | null>(null);
@@ -58,11 +60,13 @@ export function HtmlFrame({ folderId, path, hasScripts, scope, onNavigate }: Pro
       doc = frame.current!.contentDocument!;
       url = new URL(frame.current!.contentWindow!.location.href);
     } catch {
+      onDocument(null, path);
       return; // scripts mode: opaque origin
     }
     shown.current = url.pathname + url.search;
     const now = folderPath(folderId, url);
     if (now !== null && now !== path) onNavigate(now, "replace");
+    onDocument(doc, now ?? path);
 
     doc.addEventListener("click", (event) => {
       const anchor = (event.target as Element | null)?.closest?.("a[href]");

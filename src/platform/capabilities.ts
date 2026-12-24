@@ -15,6 +15,8 @@ export interface Capabilities {
   hasPersistentStorage: boolean;
   /** `FileSystemObserver`: live reload; without it the folder is re-read on focus. */
   hasFileSystemObserver: boolean;
+  /** `CSS.highlights`: marking the matches of find in document. */
+  hasCustomHighlights: boolean;
 }
 
 type Scope = Record<string, unknown> & { navigator?: unknown };
@@ -34,6 +36,7 @@ export function detectCapabilities(scope: Scope = globalThis as unknown as Scope
     hasWorker: typeof scope.Worker === "function",
     hasPersistentStorage: has(nav?.storage, "persist"),
     hasFileSystemObserver: typeof scope.FileSystemObserver === "function",
+    hasCustomHighlights: has(scope.CSS, "highlights"),
   };
 }
 
