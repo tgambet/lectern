@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "preact/hooks";
+import { useLayoutEffect, useRef } from "preact/hooks";
 import type { Found } from "../use-find.ts";
 import { useSettled } from "../use-settled.ts";
 import { Icon } from "./Icon.tsx";
@@ -18,7 +18,8 @@ export function FindBar(props: {
 }) {
   const { query, found, blocked, focusKey } = props;
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
+  // Before paint, so that what is typed right after opening lands in the field.
+  useLayoutEffect(() => {
     if (focusKey === 0) return;
     input.current?.focus();
     input.current?.select();
