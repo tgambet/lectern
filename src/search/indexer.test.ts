@@ -91,6 +91,14 @@ describe("Indexer", () => {
     expect(result!.snippet.filter((p) => p.match).map((p) => p.text)).toEqual(["worker"]);
   });
 
+  it("says which of the document's words matched, but not those of its path", async () => {
+    const { fs } = countingFs(files);
+    const indexer = new Indexer(fs, "f", new MemorySearchStore());
+    await indexer.sync(documents);
+    expect((await indexer.search("servise"))[0]!.terms).toEqual(["service"]);
+    expect((await indexer.search("html"))[0]!.terms).toEqual([]);
+  });
+
   it("re-reads only changed documents, drops removed ones, and survives a restart", async () => {
     const store = new MemorySearchStore();
     const first = countingFs(files);

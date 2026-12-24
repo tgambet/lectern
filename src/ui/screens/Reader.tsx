@@ -27,6 +27,7 @@ import { buildDocumentTree } from "../../tree/tree.ts";
 import { annotateTree } from "../../marks/annotate.ts";
 import { Article } from "../components/Article.tsx";
 import { FileTree } from "../components/FileTree.tsx";
+import { FindBar, FindButton } from "../components/FindBar.tsx";
 import { HtmlFrame, fileUrl } from "../components/HtmlFrame.tsx";
 import { FolderMenu } from "../components/FolderMenu.tsx";
 import { Logo } from "../components/Logo.tsx";
@@ -42,11 +43,13 @@ import {
 import { Notice } from "../components/Notice.tsx";
 import { SearchBox } from "../components/SearchBox.tsx";
 import { SearchClient } from "../../search/client.ts";
+import type { SearchResult } from "../../search/indexer.ts";
 import { InstallButton } from "../components/InstallButton.tsx";
 import { readingWidth, sidebarWidth, zen } from "../../app/preferences.ts";
 import { WidthMenu, ZenButton, ZenExit } from "../components/ReadingControls.tsx";
 import { isTyping, isZenShortcut } from "../keys.ts";
 import { quoteOfSection, quoteOfSelection } from "../selection.ts";
+import { useFind, type FindRequest } from "../use-find.ts";
 import { useMarks } from "../use-marks.ts";
 import { useSettled } from "../use-settled.ts";
 import { ThemeToggle } from "../components/ThemeToggle.tsx";
@@ -254,8 +257,9 @@ function DocumentBody(props: {
   docCount: number | null;
   /** The Markdown tree with the reader's notes marked in it. */
   annotated: Root | null;
+  onFrameDocument: (doc: Document | null, path: string) => void;
 }) {
-  const { view, record, docCount, revision, annotated } = props;
+  const { view, record, docCount, revision, annotated, onFrameDocument } = props;
   const name = <code>{basename(view.path)}</code>;
   switch (view.kind) {
     case "no-landing":
@@ -300,6 +304,7 @@ function DocumentBody(props: {
           path={view.path}
           hasScripts={view.hasScripts}
           scope={record.scope}
+          onDocument={onFrameDocument}
           onNavigate={(path, how) =>
             navigate(readUrl(record.name, path), { replace: how === "replace" })
           }
@@ -492,6 +497,81 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
     view?.kind === "text" ||
     view?.kind === "html" ||
     view?.kind === "code";
+
+  // Find in document (ADR 0018). Declared after the effects that place a new document, to scroll last.
+  const [request, setRequest] = useState<FindRequest | null>(null);
+  const [findFocus, setFindFocus] = useState(0);
+  const [frameDoc, setFrameDoc] = useState<{ doc: Document | null; path: string } | null>(null);
+  const findBar = useRef<HTMLDivElement>(null);
+  const find = request && isDocument && request.path === view.path ? request : null;
+  const { found, step, settle } = useFind(
+    find,
+    () =>
+      !framed
+        ? (article.current?.querySelector("article") ?? null)
+        : frameDoc?.path === view.path
+          ? (frameDoc.doc?.body ?? null)
+          : null,
+    framed ? frameDoc : (annotated ?? view),
+    () => findBar.current,
+  );
+  const openResult = (result: SearchResult, query: string) => {
+    // Found by its path alone: there is nothing to find inside.
+    setRequest(
+      result.terms.length > 0
+        ? { id: Date.now(), path: result.path, query, terms: result.terms }
+        : null,
+    );
+    setFindFocus(0);
+    navigate(readUrl(record.name, result.path));
+  };
+  const openFind = () => {
+    if (!isDocument) return;
+    if (!find) setRequest({ id: Date.now(), path: view.path, query: "", terms: [] });
+    setFindFocus((key) => key + 1);
+  };
+  const typeFind = (query: string) => {
+    if (find) setRequest({ id: Date.now(), path: find.path, query, terms: [] });
+  };
+  const closeFind = () => {
+    const settled = settle();
+    if (framed && frameDoc?.doc) frameDoc.doc.defaultView?.focus();
+    else if (!settled) article.current?.focus({ preventScroll: true });
+    setRequest(null);
+  };
+  // Another document was opened: the search was about the previous one.
+  useEffect(() => {
+    if (request && view && view.path === path && request.path !== path) setRequest(null);
+  }, [view, path]);
+  // The words are not in the text on the page (a frontmatter title, a hidden part).
+  useEffect(() => {
+    if (find && find.terms.length > 0 && found?.count === 0) setRequest(null);
+  }, [found]);
+  // F3 and Escape, from the page or from inside an HTML document.
+  useEffect(() => {
+    if (!find) return;
+    const inner = framed ? frameDoc?.doc : null;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      if (event.key === "F3" && !event.ctrlKey && !event.altKey && !event.metaKey)
+        step(event.shiftKey ? -1 : 1);
+      else if (
+        event.key === "Escape" &&
+        (event.currentTarget === inner ||
+          document.activeElement === document.body ||
+          article.current?.contains(document.activeElement))
+      )
+        closeFind();
+      else return;
+      event.preventDefault();
+    };
+    addEventListener("keydown", onKey);
+    inner?.addEventListener("keydown", onKey);
+    return () => {
+      removeEventListener("keydown", onKey);
+      inner?.removeEventListener("keydown", onKey);
+    };
+  });
   const bookmarked = isDocument && bookmarkedPaths.has(view.path);
   const toggleBookmark = () => {
     if (!isDocument) return;
@@ -548,9 +628,11 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
             client={search}
             excluded={excluded.length}
             hrefFor={(p) => readUrl(record.name, p)}
+            onOpen={openResult}
           />
         )}
         <span class="app-spacer" />
+        {isDocument && <FindButton onOpen={openFind} />}
         {isDocument && <BookmarkButton active={bookmarked} onToggle={toggleBookmark} />}
         {renderedOf(view) && <AddNoteButton onAdd={startNote} />}
         <MarksButton onOpen={() => setPanelOpen(true)} />
@@ -599,6 +681,19 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
           aria-busy={!view && !failed}
           aria-label={documentName}
         >
+          {find && (
+            <div class="app-find" ref={findBar}>
+              <FindBar
+                query={find.query}
+                found={found}
+                blocked={framed && frameDoc?.path === view.path && frameDoc.doc === null}
+                focusKey={findFocus}
+                onQuery={typeFind}
+                onStep={step}
+                onClose={closeFind}
+              />
+            </div>
+          )}
           {failed ? (
             <Notice
               kind="danger"
@@ -623,6 +718,7 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
               docCount={docCount}
               revision={frameRevision}
               annotated={null}
+              onFrameDocument={(doc, path) => setFrameDoc({ doc, path })}
             />
           ) : (
             <article class="lc-prose app-reader__article">
@@ -649,6 +745,7 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
                     docCount={docCount}
                     revision={frameRevision}
                     annotated={annotated?.tree ?? null}
+                    onFrameDocument={() => {}}
                   />
                 </NoteContext.Provider>
               )}

@@ -13,7 +13,7 @@ Lectern is an installable web app that opens a folder on your computer and shows
 - **Opens HTML documents** (generated API docs, for example) in a sandbox, with their relative styles, images and SVG working. Scripts are off; you can turn them on for one document.
 - **Shows the code too, if you ask.** Switch a folder to all files from the tree's options: source files appear in the tree and in search, and open as highlighted code with line numbers. Documents only stays the default.
 - **Follows links** between documents, Markdown and HTML alike, with back and forward; relative images just work; broken links say so.
-- **Searches** titles and contents as you type, with highlighted excerpts. The index builds in the background, updates itself when files change, and is ready instantly next time.
+- **Searches** titles and contents as you type, with highlighted excerpts; a result opens at the passage that matched, with every occurrence marked and a bar to go through them. Leave a folder out of the search from its row in the tree. The index builds in the background, updates itself when files change, and is ready instantly next time.
 - **Remembers** the folders you opened (switch or forget them), the last document and its scroll position. Reopening takes at most one click.
 - **Reloads live**: edit a file in your editor and the open document, the tree and the search index follow, keeping your place.
 - **Keeps your notes.** Bookmark a document, or add a Markdown note on a selection or the section you are reading. Notes live in the browser, never in your folder, and can be exported as JSON.
