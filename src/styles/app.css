@@ -240,6 +240,11 @@ html:has(.app-find) {
     padding: var(--space-5) var(--space-4) var(--space-7);
   }
 
+  /* Too little space above the first line: the find bar makes its own. */
+  .app-reader__main:not(.app-reader__main--frame) .app-find {
+    margin: calc(-1 * var(--space-3)) 0 var(--space-7);
+  }
+
   /* Stacked under the tree, an HTML document needs the page to scroll, and a height of its own. */
   .app-screen--fixed {
     height: auto;
