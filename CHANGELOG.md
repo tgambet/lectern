@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Dependencies updated (pnpm 12.30.1, Vite+ 1.11.1, TypeScript 7.1, Shiki 4.8, Preact 11.3, Playwright 1.66); `pnpm audit` is clean, with new overrides for `css-what` and `domutils` (build-time, through `@preact/preset-vite`).
+
 ## 1.2.0 (2026-12-02)
 
 - All files, per folder: switch a folder from documents only (still the default) to all files in the tree's options. Source files then appear in the tree and in search, open as highlighted code with line numbers (about a hundred file types; binary and unknown files open as files), and links from documents to them stay in the reader. The choice is kept with the folder. See ADR 0016.
