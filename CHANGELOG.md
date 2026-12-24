@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 (2026-12-24)
 
 - File tree from the keyboard: opening a document keeps the focus in the tree, so the arrows go on from there; Escape goes to the document. Down and Up go through closed folders, opening them; with Ctrl they pass over. The focus no longer jumps back when a document loads late, or gets lost when its row goes away.
 - Find in document: opening a search result goes to the passage that matched, marks every occurrence and shows how many there are; Enter, F3 and Shift+F3 go through them, Escape leaves the reader on the current one. A header button opens the same bar for any document, HTML included (scripts off). Ctrl+F stays the browser's. See ADR 0018.
