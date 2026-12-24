@@ -77,6 +77,43 @@ export function visibleRows(root: TreeNode, expanded: ReadonlySet<string>): Tree
   return rows;
 }
 
+export interface TreeStep {
+  /** Path of the row to land on. */
+  focus: string;
+  /** Closed folders to open on the way. */
+  open: string[];
+}
+
+/**
+ * Where Down (`1`) or Up (`-1`) goes from a row when the walk goes through
+ * closed folders instead of over them: Down opens the folder it is on and
+ * enters it; Up opens the folder it meets and lands on its last entry, folders
+ * inside included. Both directions thus visit the same rows. Null at the ends.
+ */
+export function stepThrough(
+  rows: TreeRow[],
+  index: number,
+  direction: 1 | -1,
+  expanded: ReadonlySet<string>,
+): TreeStep | null {
+  const closed = (node: TreeNode) =>
+    node.kind === "directory" && node.children.length > 0 && !expanded.has(node.path);
+  const current = rows[index]?.node;
+  if (direction === 1 && current && closed(current)) {
+    return { focus: current.children[0]!.path, open: [current.path] };
+  }
+  let node = rows[index + direction]?.node;
+  if (!node) return null;
+  const open: string[] = [];
+  if (direction === -1 && closed(node)) {
+    while (node.kind === "directory" && node.children.length > 0) {
+      if (!expanded.has(node.path)) open.push(node.path);
+      node = node.children.at(-1)!;
+    }
+  }
+  return { focus: node.path, open };
+}
+
 /** Every file as a top-level row, in tree order; the row's name is its full path. */
 export function flatRows(root: TreeNode): TreeRow[] {
   const rows: TreeRow[] = [];

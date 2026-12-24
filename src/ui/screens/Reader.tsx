@@ -336,6 +336,7 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
   }, [changed]);
   const article = useRef<HTMLElement>(null);
   const header = useRef<HTMLElement>(null);
+  const fileTree = useRef<HTMLDivElement>(null);
   useHeaderHeight(header);
   useZenKeys();
   useZenFocus(article, header);
@@ -385,12 +386,17 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
     const anchor = hash.value ? scrollToAnchor(hash.value) : null;
     if (!anchor)
       scrollTo(0, !restored.current && view.path === record.lastFile ? record.lastScroll : 0);
-    if (restored.current || !onLoad) {
+    if (fileTree.current?.contains(document.activeElement)) {
+      // Opened from the tree: the focus stays there, for the next arrow key.
+      announce(`${documentName} opened.`);
+    } else if (restored.current || !onLoad) {
       if (anchor) focusAnchor(anchor);
       else article.current?.focus({ preventScroll: true });
     }
     restored.current = true;
   }, [view]);
+
+  const leaveTree = () => article.current?.focus({ preventScroll: true });
 
   useEffect(() => {
     if (view && hash.value) scrollToAnchor(hash.value);
@@ -530,6 +536,7 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
         <div
           class="app-reader__tree"
           id="file-tree"
+          ref={fileTree}
           style={
             sidebarWidth.value === null ? undefined : { "--sidebar": `${sidebarWidth.value}px` }
           }
@@ -542,6 +549,7 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
               hrefFor={(p) => readUrl(record.name, p)}
               scope={scope}
               onScopeChange={changeScope}
+              onLeave={leaveTree}
             />
           ) : (
             <p class="lc-label app-reader__status">

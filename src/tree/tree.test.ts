@@ -11,6 +11,7 @@ import {
   filterTree,
   flatRows,
   parseTreeView,
+  stepThrough,
   visibleRows,
   type TreeNode,
 } from "./tree.ts";
@@ -162,6 +163,48 @@ describe("tree views", () => {
     expect(parseTreeView(null)).toBe("tree");
     expect(parseTreeView("flat")).toBe("flat");
     expect(parseTreeView("grid")).toBe("tree");
+  });
+});
+
+describe("stepping through the tree", () => {
+  const file = (path: string): TreeNode => ({ kind: "file", name: path, path, children: [] });
+  const dir = (path: string, ...children: TreeNode[]): TreeNode => ({
+    kind: "directory",
+    name: path,
+    path,
+    children,
+  });
+  const root = dir(
+    "",
+    dir("a", dir("a/b", file("a/b/1.md"), file("a/b/2.md")), dir("a/c", file("a/c/3.md"))),
+    file("z.md"),
+  );
+
+  /** Every row visited from one end to the other, starting with every folder closed. */
+  function walk(direction: 1 | -1): string[] {
+    const expanded = new Set<string>();
+    let focus = direction === 1 ? "a" : "z.md";
+    const seen = [focus];
+    for (;;) {
+      const rows = visibleRows(root, expanded);
+      const index = rows.findIndex((r) => r.node.path === focus);
+      const next = stepThrough(rows, index, direction, expanded);
+      if (!next) return seen;
+      for (const path of next.open) expanded.add(path);
+      seen.push((focus = next.focus));
+    }
+  }
+
+  it("opens closed folders on the way, and visits the same rows both ways", () => {
+    const down = ["a", "a/b", "a/b/1.md", "a/b/2.md", "a/c", "a/c/3.md", "z.md"];
+    expect(walk(1)).toEqual(down);
+    expect(walk(-1)).toEqual(down.toReversed());
+  });
+
+  it("goes from an open folder's first child up to the folder, opening nothing", () => {
+    const expanded = new Set(["a"]);
+    const rows = visibleRows(root, expanded);
+    expect(stepThrough(rows, 1, -1, expanded)).toEqual({ focus: "a", open: [] });
   });
 });
 

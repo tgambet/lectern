@@ -308,3 +308,73 @@ test("the splitter is a 24 px target", async ({ page }) => {
   const box = (await page.getByRole("separator").boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(24);
 });
+
+test.describe("the tree keeps the focus", () => {
+  const item = (page: Page, name: string | RegExp) =>
+    page.getByRole("tree").getByRole("treeitem", { name, exact: typeof name === "string" });
+
+  test("opening a document with Enter, Space or a click; Escape goes to it", async ({ page }) => {
+    await openFixture(page);
+    await item(page, "docs").focus();
+    await page.keyboard.press("ArrowRight");
+    for (const [name, open] of [
+      ["alerts.md", () => page.keyboard.press("Enter")],
+      ["guide.md", () => page.keyboard.press("Space")],
+      ["README.md", () => item(page, "README.md").first().click()],
+    ] as const) {
+      const row = item(page, name).first();
+      await row.focus();
+      await open();
+      await expect(row).toHaveAttribute("aria-current", "page");
+      await expect(page.getByRole("status").filter({ hasText: "opened." })).toHaveCount(1);
+      await expect(row).toBeFocused();
+    }
+    await page.keyboard.press("ArrowDown");
+    await expect(page.locator('[role="treeitem"]:focus')).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(main(page)).toBeFocused();
+  });
+
+  test("a document that loads late does not pull the reader back", async ({ page }) => {
+    await openFixture(page);
+    await item(page, "docs").focus();
+    await page.keyboard.press("ArrowRight");
+    await item(page, "alerts.md").focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expect(item(page, "alerts.md")).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { level: 1, name: "Alerts" })).toBeVisible();
+    await expect(item(page, "guide.md")).toBeFocused();
+  });
+
+  test("Down and Up go through closed folders; Ctrl passes over them", async ({ page }) => {
+    await openFixture(page);
+    await item(page, "docs").focus();
+    await page.keyboard.press("Control+ArrowDown");
+    await expect(item(page, "site")).toBeFocused();
+    await expect(item(page, "docs")).toHaveAttribute("aria-expanded", "false");
+    await page.keyboard.press("ArrowUp");
+    await expect(item(page, "docs")).toHaveAttribute("aria-expanded", "true");
+    await expect(item(page, "README.md").first()).toBeFocused(); // docs/README.md, its last entry
+    await page.keyboard.press("ArrowDown");
+    await expect(item(page, "site")).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(item(page, "site")).toHaveAttribute("aria-expanded", "true");
+    await expect(item(page, "evil.html")).toBeFocused();
+  });
+
+  test("a focused row that goes away leaves the focus in the tree", async ({ page }) => {
+    await openFixture(page);
+    test.skip(!(await page.evaluate(() => "FileSystemObserver" in window)), "no watcher");
+    await item(page, "docs").focus();
+    await page.keyboard.press("ArrowRight");
+    await item(page, "alerts.md").focus();
+    await page.evaluate(async () => {
+      const repo = await (await navigator.storage.getDirectory()).getDirectoryHandle("repo");
+      await (await repo.getDirectoryHandle("docs")).removeEntry("alerts.md");
+    });
+    await expect(item(page, "alerts.md")).toHaveCount(0);
+    await expect(page.locator('[role="treeitem"]:focus')).toHaveCount(1);
+  });
+});
