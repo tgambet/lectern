@@ -22,6 +22,8 @@ export interface FolderRecord {
   lastScroll: number;
   /** Documents only (absent, the default) or every file (ADR 0016). */
   scope?: FolderScope;
+  /** Folders left out of the search, as root-relative paths (ADR 0017). */
+  searchExcluded?: string[];
 }
 
 export interface SearchTextRecord {

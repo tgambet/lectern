@@ -92,6 +92,14 @@ export async function setFolderScope(scope: FolderScope): Promise<void> {
   await updateFolder(current.record.id, { scope });
 }
 
+/** Leave these folders of the open folder out of the search (ADR 0017). Kept like the scope. */
+export async function setSearchExcluded(searchExcluded: string[]): Promise<void> {
+  const current = session.value;
+  if (current.kind !== "reading") return;
+  session.value = { ...current, record: { ...current.record, searchExcluded } };
+  await updateFolder(current.record.id, { searchExcluded });
+}
+
 /** Back to the home screen, where known folders and the demo are listed. */
 export function closeFolder(): void {
   navigate("/", { replace: true });

@@ -30,7 +30,7 @@ Lectern is a calm reading tool for documentation that lives in a folder: paper a
 
 ## Iconography
 
-Icons are inline SVG, 16 px, stroke 1.5 px, `currentColor`, round caps and joins, no fills. The set is deliberately tiny: chevron, folder, document, search, sun, moon, copy, check, alert, more (three dots, for a menu of options), width (a double arrow between two bars), zen (four corners), close, bookmark (with a check once set), note (a speech balloon), list. Never use emoji or an icon font. The icon library is not chosen yet; until it is, draw icons to this specification.
+Icons are inline SVG, 16 px, stroke 1.5 px, `currentColor`, round caps and joins, no fills. The set is deliberately tiny: chevron, folder, document, search, unsearched (search struck through), sun, moon, copy, check, alert, more (three dots, for a menu of options), width (a double arrow between two bars), zen (four corners), close, bookmark (with a check once set), note (a speech balloon), list. Never use emoji or an icon font. The icon library is not chosen yet; until it is, draw icons to this specification.
 
 ## Logo
 

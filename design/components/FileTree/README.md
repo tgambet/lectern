@@ -7,7 +7,9 @@ The consumer provides the folder's entries (already filtered by the ignore rules
 - Keep names exactly as on disk; truncate with an ellipsis, never wrap.
 - The whole tree must be reachable by keyboard; the focus ring is drawn inside the row. Down and Up open the closed folders they go through, Ctrl passes over them. Opening a document leaves the focus on its row; Escape goes to the document.
 
-A row's state sits at its right end, in `lc-tree__state`: an icon, with its words in the row's `aria-label` ("README.md, bookmarked"). A bookmarked document shows `bookmarked` in `accent`.
+A row's state sits at its right end, in `lc-tree__state`: an icon, with its words in the row's `aria-label` ("README.md, bookmarked"). A bookmarked document shows `bookmarked` in `accent`. A folder excluded from the search shows `unsearched` in `ink-muted`, and its name and those below it turn `ink-muted`: it stays readable and usable, only quieter.
+
+A folder row has a menu of its own (`lc-menu lc-tree__row-menu`, under the row, above it near the frame's lower edge), opened by a right click, the Menu key or Shift+F10: Exclude from search, or Include in search. The tree's options list the excluded folders, each a button that includes it again. Files keep the browser's link menu.
 
 The tree can be resized: an `lc-splitter` (`role="separator"`) sits on its right edge, inside the `nav` so it belongs to the landmark. It shows a 2px hairline on hover and while dragging, in `focus` when focused; arrows, Home and End move it, double-click or Enter returns to `sidebar`. The chosen width overrides `--sidebar` on the tree's container and is kept per device.
 

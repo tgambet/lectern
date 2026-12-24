@@ -9,7 +9,7 @@ import {
 } from "../../app/document.ts";
 import { hash, navigate, route } from "../../app/router.ts";
 import { readUrl } from "../../app/routes.ts";
-import { openAnotherFolder, setFolderScope } from "../../app/session.ts";
+import { openAnotherFolder, setFolderScope, setSearchExcluded } from "../../app/session.ts";
 import { basename } from "../../fs/path.ts";
 import type { FsChange, VirtualFS } from "../../fs/virtual-fs.ts";
 import { updateFolder, type FolderRecord } from "../../storage/db.ts";
@@ -21,6 +21,7 @@ import {
 } from "../../tree/documents.ts";
 import { buildFileIndex, lookup, type FileIndex } from "../../tree/file-index.ts";
 import { relevantChanges, touches } from "../../tree/changes.ts";
+import { excludedBy, excludeFolder, includeFolder } from "../../tree/exclusions.ts";
 import { createIgnoreRule, type IgnoreRule } from "../../tree/ignore.ts";
 import { buildDocumentTree } from "../../tree/tree.ts";
 import { annotateTree } from "../../marks/annotate.ts";
@@ -140,14 +141,18 @@ function useFileIndex(fs: VirtualFS, folderId: string) {
   return { index, progress, failed, changed };
 }
 
+const NOTHING_EXCLUDED: readonly string[] = [];
+
 /**
- * One search worker per open folder, re-synced whenever the file index or the
- * folder's scope changes: source files are indexed only when it shows all files.
+ * One search worker per open folder, re-synced whenever the file index, the
+ * folder's scope or its exclusions change: source files are indexed only when
+ * it shows all files, and excluded folders never are.
  */
 function useSearch(
   folderId: string,
   index: FileIndex | null,
   scope: FolderScope,
+  excluded: readonly string[],
 ): SearchClient | null {
   const [client, setClient] = useState<SearchClient | null>(null);
   useEffect(() => {
@@ -157,8 +162,12 @@ function useSearch(
   }, [folderId]);
   useEffect(() => {
     if (client && index)
-      client.sync([...index.files].filter((p) => documentKind(p, scope) !== null));
-  }, [client, index, scope]);
+      client.sync(
+        [...index.files].filter(
+          (p) => documentKind(p, scope) !== null && excludedBy(p, excluded) === null,
+        ),
+      );
+  }, [client, index, scope, excluded]);
   return client;
 }
 
@@ -321,7 +330,8 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
   const { record, fs, onLoad } = props;
   const scope = record.scope ?? "documents";
   const { index, progress, failed, changed } = useFileIndex(fs, record.id);
-  const search = useSearch(record.id, index, scope);
+  const excluded = record.searchExcluded ?? NOTHING_EXCLUDED;
+  const search = useSearch(record.id, index, scope, excluded);
   const [view, setView] = useState<DocumentView | null>(null);
   const restored = useRef(false);
   const shownPath = useRef<string | null>(null);
@@ -434,6 +444,14 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
     void setFolderScope(next);
     announce(next === "all" ? "Showing all files." : "Showing documents only.");
   };
+  const exclude = (folder: string) => {
+    void setSearchExcluded(excludeFolder(excluded, folder));
+    announce(`${folder} is excluded from the search.`);
+  };
+  const include = (folder: string) => {
+    void setSearchExcluded(includeFolder(excluded, folder));
+    announce(`${folder} is included in the search.`);
+  };
   // Only a slow folder is worth a word; the running count stays silent.
   const reading = useSettled(tree || failed ? "" : `Reading ${record.name}…`, 1000);
 
@@ -525,7 +543,13 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
       </a>
       <header class="app-screen__header app-screen__header--ruled" ref={header}>
         <Logo />
-        {search && <SearchBox client={search} hrefFor={(p) => readUrl(record.name, p)} />}
+        {search && (
+          <SearchBox
+            client={search}
+            excluded={excluded.length}
+            hrefFor={(p) => readUrl(record.name, p)}
+          />
+        )}
         <span class="app-spacer" />
         {isDocument && <BookmarkButton active={bookmarked} onToggle={toggleBookmark} />}
         {renderedOf(view) && <AddNoteButton onAdd={startNote} />}
@@ -554,6 +578,9 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
               scope={scope}
               onScopeChange={changeScope}
               bookmarked={bookmarkedPaths}
+              excluded={excluded}
+              onExclude={exclude}
+              onInclude={include}
               onLeave={leaveTree}
             />
           ) : (

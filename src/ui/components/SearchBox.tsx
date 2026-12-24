@@ -8,13 +8,15 @@ import { Icon } from "./Icon.tsx";
 
 interface Props {
   client: SearchClient;
+  /** How many folders are left out of the search. */
+  excluded: number;
   hrefFor: (path: string) => string;
 }
 
 const number = new Intl.NumberFormat();
 
 /** `lc-search`: a combobox over the folder's full-text index. */
-export function SearchBox({ client, hrefFor }: Props) {
+export function SearchBox({ client, excluded, hrefFor }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[] | null>(null);
@@ -72,12 +74,17 @@ export function SearchBox({ client, hrefFor }: Props) {
     if (active) document.getElementById(active)?.scrollIntoView({ block: "nearest" });
   }, [active]);
 
+  const exclusions =
+    excluded === 0
+      ? ""
+      : `${excluded} ${excluded === 1 ? "folder is" : "folders are"} excluded from the search.`;
   const summary = !showPopover
     ? ""
     : (results.length === 0
         ? `No document matches “${query.trim()}”.`
         : `${results.length} ${results.length === 1 ? "result" : "results"}.`) +
-      (status.progress ? " Still indexing." : "");
+      (status.progress ? " Still indexing." : "") +
+      (exclusions && ` ${exclusions}`);
   const announced = useSettled(summary, 400);
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -177,6 +184,11 @@ export function SearchBox({ client, hrefFor }: Props) {
               </a>
             </li>
           ))}
+          {exclusions && (
+            <li class="lc-search__status" role="presentation">
+              {exclusions}
+            </li>
+          )}
           {status.progress && (
             <li class="lc-search__status" role="presentation">
               Indexing… {number.format(status.progress.done)} of{" "}
