@@ -5,7 +5,7 @@ The consumer provides the folder's entries (already filtered by the ignore rules
 - Show only documents Lectern can render, plus folders that contain some.
 - The current row uses `accent-soft`, weight 500 and a 2px `accent` left border: `accent-soft` alone is too faint to see on `paper-sunken`.
 - Keep names exactly as on disk; truncate with an ellipsis, never wrap.
-- The whole tree must be reachable by keyboard; the focus ring is drawn inside the row.
+- The whole tree must be reachable by keyboard; the focus ring is drawn inside the row. Down and Up open the closed folders they go through, Ctrl passes over them. Opening a document leaves the focus on its row; Escape goes to the document.
 
 The tree can be resized: an `lc-splitter` (`role="separator"`) sits on its right edge, inside the `nav` so it belongs to the landmark. It shows a 2px hairline on hover and while dragging, in `focus` when focused; arrows, Home and End move it, double-click or Enter returns to `sidebar`. The chosen width overrides `--sidebar` on the tree's container and is kept per device.
 

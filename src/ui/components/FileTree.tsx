@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { treeView } from "../../app/preferences.ts";
 import { markMatches, type SnippetPart } from "../../search/snippet.ts";
 import type { FolderScope } from "../../tree/documents.ts";
@@ -8,6 +8,7 @@ import {
   directoryPaths,
   filterTree,
   flatRows,
+  stepThrough,
   visibleRows,
   type TreeNode,
   type TreeRow,
@@ -33,6 +34,8 @@ interface Props {
   /** Documents only, or every file of the folder. */
   scope: FolderScope;
   onScopeChange: (scope: FolderScope) => void;
+  /** Escape: the reader leaves the tree for the document. */
+  onLeave: () => void;
 }
 
 const scopes: Array<[FolderScope, string]> = [
@@ -174,11 +177,13 @@ function Label({ name, flat, query }: { name: string; flat: boolean; query: stri
 
 /**
  * `lc-tree` as a WAI-ARIA tree: one tab stop, arrows to move, Right/Left to
- * open and close folders, Home/End, type-ahead. Files are real links. A
- * filter field above narrows it to matching paths; a menu switches between
+ * open and close folders, Home/End, type-ahead. Down and Up walk through
+ * closed folders, opening them; with Ctrl they pass over. Opening a file keeps
+ * the focus here; Escape goes to the document. Files are real links. A filter
+ * field above narrows it to matching paths; a menu switches between
  * documents and all files, and between nested, compact and flat views.
  */
-export function FileTree({ root, title, current, hrefFor, scope, onScopeChange }: Props) {
+export function FileTree({ root, title, current, hrefFor, scope, onScopeChange, onLeave }: Props) {
   const view = treeView.value;
   const [query, setQuery] = useState("");
   const filter = query.trim();
@@ -196,6 +201,8 @@ export function FileTree({ root, title, current, hrefFor, scope, onScopeChange }
       const missing = ancestorsOf(current).filter((p) => !prev.has(p));
       return missing.length ? new Set([...prev, ...missing]) : prev;
     });
+    // Someone walking the tree keeps their row, even if the document they opened loads late.
+    if (list.current?.contains(document.activeElement)) return;
     setFocused(current);
     items.current.get(current)?.scrollIntoView({ block: "nearest" });
   }, [current]);
@@ -220,23 +227,32 @@ export function FileTree({ root, title, current, hrefFor, scope, onScopeChange }
     : (rows[0]?.node.path ?? null);
 
   // Keyboard moves the tab stop; DOM focus follows while it is inside the tree.
-  useEffect(() => {
-    const el = focused ? items.current.get(focused) : undefined;
-    const active = document.activeElement;
-    if (el && active !== el && list.current?.contains(active)) el.focus();
-  }, [focused, rows]);
+  // Read before the rows change: a focused row that goes away takes the focus with it.
+  const held = !!list.current?.contains(document.activeElement);
+  useLayoutEffect(() => {
+    const el = tabStop ? items.current.get(tabStop) : undefined;
+    if (held && el && document.activeElement !== el) el.focus();
+  }, [tabStop, rows]);
 
   // Opening also opens the folders above, so a compact row stays open in the nested view.
-  const toggle = (path: string, open?: boolean) =>
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (open ?? !next.has(path)) for (const p of [...ancestorsOf(path), path]) next.add(p);
-      else next.delete(path);
-      return next;
-    });
+  const openFolders = (paths: string[]) =>
+    setExpanded((prev) => new Set([...prev, ...paths.flatMap((p) => [...ancestorsOf(p), p])]));
+  const toggle = (path: string) => {
+    if (!expanded.has(path)) return openFolders([path]);
+    setExpanded((prev) => new Set([...prev].filter((p) => p !== path)));
+  };
 
   const move = (path: string | undefined) => {
     if (path !== undefined) setFocused(path);
+  };
+
+  const step = (index: number, direction: 1 | -1, over: boolean) => {
+    // Filtered, every folder is open already; Ctrl passes over the closed ones.
+    if (over || filter) return move(rows[index + direction]?.node.path);
+    const next = stepThrough(rows, index, direction, expanded);
+    if (!next) return;
+    if (next.open.length > 0) openFolders(next.open);
+    setFocused(next.focus);
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -247,10 +263,13 @@ export function FileTree({ root, title, current, hrefFor, scope, onScopeChange }
     const isOpen = node.kind === "directory" && (!!filter || expanded.has(node.path));
     switch (event.key) {
       case "ArrowDown":
-        move(rows[index + 1]?.node.path);
+        step(index, 1, event.ctrlKey || event.metaKey);
         break;
       case "ArrowUp":
-        move(rows[index - 1]?.node.path);
+        step(index, -1, event.ctrlKey || event.metaKey);
+        break;
+      case "Escape":
+        onLeave();
         break;
       case "Home":
         move(rows[0]?.node.path);
@@ -259,12 +278,12 @@ export function FileTree({ root, title, current, hrefFor, scope, onScopeChange }
         move(rows.at(-1)?.node.path);
         break;
       case "ArrowRight":
-        if (node.kind !== "directory") return;
+        // On a file, nothing: the list must not scroll sideways instead.
         if (isOpen) move(rows[index + 1]?.node.path);
-        else if (!filter) toggle(node.path, true);
+        else if (node.kind === "directory") toggle(node.path);
         break;
       case "ArrowLeft":
-        if (isOpen && !filter) toggle(node.path, false);
+        if (isOpen && !filter) toggle(node.path);
         else if (row.parent !== "") move(row.parent);
         break;
       case "Enter":
@@ -339,6 +358,9 @@ export function FileTree({ root, title, current, hrefFor, scope, onScopeChange }
       <p class="lc-sr-only" role="status">
         {announced}
       </p>
+      <p class="lc-sr-only" id="tree-keys">
+        Escape goes to the document. Control with Up or Down passes over closed folders.
+      </p>
       {rows.length === 0 ? (
         <p class="lc-tree__empty">No document name matches “{filter}”.</p>
       ) : (
@@ -348,6 +370,7 @@ export function FileTree({ root, title, current, hrefFor, scope, onScopeChange }
           class="lc-tree__list"
           role="tree"
           aria-labelledby="tree-title"
+          aria-describedby="tree-keys"
           onKeyDown={onKeyDown}
         >
           {rows.map(({ node, depth, parent }) => {
@@ -374,6 +397,8 @@ export function FileTree({ root, title, current, hrefFor, scope, onScopeChange }
                   aria-posinset={group.findIndex((r) => r.node.path === node.path) + 1}
                   aria-expanded={isDir ? isOpen : undefined}
                   aria-current={node.path === current ? "page" : undefined}
+                  // Assistive technology and the pointer focus rows without the arrows.
+                  onFocus={() => setFocused(node.path)}
                   onClick={() => {
                     setFocused(node.path);
                     if (isDir && !filter) toggle(node.path);
