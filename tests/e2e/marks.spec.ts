@@ -32,6 +32,20 @@ test("a bookmark is set, listed, kept across a reload and removed", async ({ pag
   await expect(dialog.getByRole("status")).toHaveText("Bookmark removed.");
 });
 
+test("bookmarked documents show it in the tree, in every view", async ({ page }) => {
+  await openFixture(page);
+  const row = page.getByRole("treeitem", { name: "README.md, bookmarked", exact: true });
+  await expect(row).toHaveCount(0);
+  await bookmarkButton(page).click();
+  await expect(row).toHaveCount(1);
+  await expect(row.locator(".lc-tree__state svg")).toBeVisible();
+  await page.getByRole("button", { name: "Tree options" }).click();
+  await page.getByRole("button", { name: "Flat list" }).click();
+  await expect(row).toHaveCount(1);
+  await bookmarkButton(page).click();
+  await expect(row).toHaveCount(0);
+});
+
 test("a bookmark in the list opens its document", async ({ page }) => {
   await openFixture(page);
   await page.goto("/read/repo/docs/guide.md");

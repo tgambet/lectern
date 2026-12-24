@@ -34,6 +34,8 @@ interface Props {
   /** Documents only, or every file of the folder. */
   scope: FolderScope;
   onScopeChange: (scope: FolderScope) => void;
+  /** Paths of the bookmarked documents. */
+  bookmarked: ReadonlySet<string>;
   /** Escape: the reader leaves the tree for the document. */
   onLeave: () => void;
 }
@@ -175,6 +177,15 @@ function Label({ name, flat, query }: { name: string; flat: boolean; query: stri
   );
 }
 
+/** What a row shows beyond its name, at its end; the row's `aria-label` says it in words. */
+function RowState({ name }: { name: "bookmarked" }) {
+  return (
+    <span class="lc-tree__state" title="Bookmarked">
+      <Icon name={name} />
+    </span>
+  );
+}
+
 /**
  * `lc-tree` as a WAI-ARIA tree: one tab stop, arrows to move, Right/Left to
  * open and close folders, Home/End, type-ahead. Down and Up walk through
@@ -183,7 +194,8 @@ function Label({ name, flat, query }: { name: string; flat: boolean; query: stri
  * field above narrows it to matching paths; a menu switches between
  * documents and all files, and between nested, compact and flat views.
  */
-export function FileTree({ root, title, current, hrefFor, scope, onScopeChange, onLeave }: Props) {
+export function FileTree(props: Props) {
+  const { root, title, current, hrefFor, scope, onScopeChange, bookmarked, onLeave } = props;
   const view = treeView.value;
   const [query, setQuery] = useState("");
   const filter = query.trim();
@@ -377,6 +389,7 @@ export function FileTree({ root, title, current, hrefFor, scope, onScopeChange, 
             const group = siblings.get(parent) ?? [];
             const isDir = node.kind === "directory";
             const isOpen = isDir && (!!filter || expanded.has(node.path));
+            const state = bookmarked.has(node.path) ? "bookmarked" : null;
             return (
               <li key={node.path} role="none">
                 <a
@@ -390,7 +403,9 @@ export function FileTree({ root, title, current, hrefFor, scope, onScopeChange, 
                   href={isDir ? undefined : hrefFor(node.path)}
                   title={view === "flat" || view === "compact" ? node.name : undefined}
                   // Folder and name are separate boxes: name the row by its path, without a gap.
-                  aria-label={view === "flat" ? node.name : undefined}
+                  aria-label={
+                    state ? `${node.name}, ${state}` : view === "flat" ? node.name : undefined
+                  }
                   tabIndex={node.path === tabStop ? 0 : -1}
                   aria-level={depth + 1}
                   aria-setsize={group.length}
@@ -415,6 +430,7 @@ export function FileTree({ root, title, current, hrefFor, scope, onScopeChange, 
                   )}
                   <Icon name={isDir ? "folder" : "document"} />
                   <Label name={node.name} flat={view === "flat"} query={filter} />
+                  {state && <RowState name={state} />}
                 </a>
               </li>
             );

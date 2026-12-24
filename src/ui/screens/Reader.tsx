@@ -438,6 +438,10 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
   const reading = useSettled(tree || failed ? "" : `Reading ${record.name}…`, 1000);
 
   const marks = useMarks(record.id);
+  const bookmarkedPaths = useMemo(
+    () => new Set(marks.bookmarks.map((b) => b.path)),
+    [marks.bookmarks],
+  );
   const [draft, setDraft] = useState<NoteDraft | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [status, setStatus] = useState("");
@@ -470,7 +474,7 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
     view?.kind === "text" ||
     view?.kind === "html" ||
     view?.kind === "code";
-  const bookmarked = isDocument && marks.bookmarks.some((b) => b.path === view.path);
+  const bookmarked = isDocument && bookmarkedPaths.has(view.path);
   const toggleBookmark = () => {
     if (!isDocument) return;
     if (bookmarked) void marks.removeBookmark(view.path);
@@ -549,6 +553,7 @@ export function Reader(props: { record: FolderRecord; fs: VirtualFS; onLoad?: bo
               hrefFor={(p) => readUrl(record.name, p)}
               scope={scope}
               onScopeChange={changeScope}
+              bookmarked={bookmarkedPaths}
               onLeave={leaveTree}
             />
           ) : (

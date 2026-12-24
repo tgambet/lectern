@@ -3,6 +3,7 @@
 ## Unreleased
 
 - File tree from the keyboard: opening a document keeps the focus in the tree, so the arrows go on from there; Escape goes to the document. Down and Up go through closed folders, opening them; with Ctrl they pass over. The focus no longer jumps back when a document loads late, or gets lost when its row goes away.
+- Bookmarked documents show it in the file tree.
 - Dependencies updated (pnpm 12.30.1, Vite+ 1.11.1, TypeScript 7.1, Shiki 4.8, Preact 11.3, Playwright 1.66); `pnpm audit` is clean, with new overrides for `css-what` and `domutils` (build-time, through `@preact/preset-vite`).
 
 ## 1.2.0 (2026-12-02)
