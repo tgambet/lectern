@@ -6,14 +6,17 @@ import { parseTreeView } from "../tree/tree.ts";
 export const SIDEBAR_MIN = 220;
 export const SIDEBAR_MAX = 560;
 
-export function clampSidebar(width: number): number {
-  return Math.round(Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, width)));
+export const TOC_MIN = 160;
+export const TOC_MAX = 480;
+
+export function clamp(width: number, min: number, max: number): number {
+  return Math.round(Math.min(max, Math.max(min, width)));
 }
 
-/** A stored width, or null for the design default (`--sidebar`). */
-export function parseSidebarWidth(value: string | null): number | null {
+/** A stored width within bounds, or null for the design default. */
+export function parseWidth(value: string | null, min: number, max: number): number | null {
   const width = Number(value);
-  return value && Number.isFinite(width) ? clampSidebar(width) : null;
+  return value && Number.isFinite(width) ? clamp(width, min, max) : null;
 }
 
 function stored<T>(key: string, parse: (value: string | null) => T): Signal<T> {
@@ -36,7 +39,15 @@ function stored<T>(key: string, parse: (value: string | null) => T): Signal<T> {
 }
 
 /** File tree width in pixels; null follows the design token. */
-export const sidebarWidth = stored("lectern.sidebar", parseSidebarWidth);
+export const sidebarWidth = stored("lectern.sidebar", (value) =>
+  parseWidth(value, SIDEBAR_MIN, SIDEBAR_MAX),
+);
+
+/** Table of contents width in pixels; null follows the design token. */
+export const tocWidth = stored("lectern.toc", (value) => parseWidth(value, TOC_MIN, TOC_MAX));
+
+/** Long titles in the table of contents wrap (the default), or keep to one line. */
+export const tocWrap = stored("lectern.toc-wrap", (value) => value !== "false");
 
 export type ReadingWidth = "normal" | "wide" | "full";
 

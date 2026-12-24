@@ -1,13 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  SIDEBAR_MAX,
-  SIDEBAR_MIN,
-  clampSidebar,
-  parseReadingWidth,
-  parseSidebarWidth,
-} from "./preferences.ts";
+import { SIDEBAR_MAX, SIDEBAR_MIN, clamp, parseReadingWidth, parseWidth } from "./preferences.ts";
 
-describe("sidebar width", () => {
+const clampSidebar = (width: number) => clamp(width, SIDEBAR_MIN, SIDEBAR_MAX);
+const parseSidebarWidth = (value: string | null) => parseWidth(value, SIDEBAR_MIN, SIDEBAR_MAX);
+
+describe("panel width", () => {
   it("stays within bounds", () => {
     expect(clampSidebar(10)).toBe(SIDEBAR_MIN);
     expect(clampSidebar(5000)).toBe(SIDEBAR_MAX);

@@ -18,13 +18,7 @@ import { excludedBy } from "../../tree/exclusions.ts";
 import { FolderRowMenu, type FolderRow } from "./FolderRowMenu.tsx";
 import { Icon } from "./Icon.tsx";
 import { useSettled } from "../use-settled.ts";
-import {
-  ResizeHandle,
-  canNarrowTree,
-  canWidenTree,
-  narrowTree,
-  widenTree,
-} from "./ResizeHandle.tsx";
+import { ResizeHandle, WidthChoices, treePanel } from "./ResizeHandle.tsx";
 import { Menu, MenuChoice } from "./Menu.tsx";
 
 interface Props {
@@ -143,22 +137,7 @@ function TreeMenu(props: {
           {/* Like the splitter, only where the tree sits beside the document. */}
           <div class="app-tree-width">
             <hr class="lc-menu__sep" />
-            <button
-              type="button"
-              class="lc-btn"
-              disabled={!canNarrowTree()}
-              onClick={pick(narrowTree)}
-            >
-              Narrower
-            </button>
-            <button
-              type="button"
-              class="lc-btn"
-              disabled={!canWidenTree()}
-              onClick={pick(widenTree)}
-            >
-              Wider
-            </button>
+            <WidthChoices panel={treePanel} pick={pick} />
           </div>
         </>
       )}
@@ -511,7 +490,12 @@ export function FileTree(props: Props) {
         />
       )}
       <p class="lc-label app-reader__foot">Read-only · works offline</p>
-      <ResizeHandle />
+      <ResizeHandle
+        panel={treePanel}
+        label="Resize the file tree"
+        controls="file-tree"
+        edge="right"
+      />
     </nav>
   );
 }
